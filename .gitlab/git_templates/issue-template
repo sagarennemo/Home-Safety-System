@@ -1,0 +1,83 @@
+## Issue
+
+## Title: 
+    Name / number of requirement (e.g FR 1.1, FR 2.1 etc.)
+
+## Description: 
+
+##  Requirement
+    "The system shall enable feature according to certain criteria/constraint"
+    "The system must enable feature according to certain criteria/constraint"
+    (e.g "The system shall alert the user when the terminal senses abnormality", etc)
+    
+    Break requirement down into one or more user stories - further under Child items
+
+## Assignee: 
+    Assign the person who holds the responsibility to complete the issue - @username
+
+## Labels: 
+    Add labels that match the type of issue you are creating
+    (e.g. "feature", "bugfix", "hotfix" etc.)
+
+## Milestone: 
+    Add the issue to a milestone where it fits
+
+## Dates: 
+    Add start date and due date if applicable
+
+## Time tracking: 
+    Add a time estimate or time spent on the issue
+
+## Child items:
+    Title: Name / number of user story (e.g US.1, US.3)
+    
+##   Description:
+        Each requirement broken down into one or more user stories 
+        - therefore shall be realted to a requirement
+
+##      User Story
+        "As a [user], I want to [action] so that [benefit]"
+        (e.g. 1 - "As a user I want to recieve mobile notifications when any values appear abnormal, 
+        so that I can keep track of my home even when I am not there",
+        2 - "As a user I want to be alerted by the terminal when abnomalitites occur, 
+        so that I do not need to keep my phone close at all times")
+
+##      Acceptance Criteria
+        The user stories broken down into smaller tasks that can easliy be tested 
+        to make sure the feature passes the user story anf requirement
+        Each acceptance criterion is independently testable
+-       [ ] "Criterion 1"
+-       [ ] "Criterioin 2"
+        (e.g. "The mobile application shall send a notification when motion is detected",
+        "The speaker shall make continuous sound when detecting motion")
+
+##      Assignee
+        Assign the person who holds the responsibility to complete the user story - @username
+
+##      Labels: 
+        Add labels that match the type of user story you are creating
+        (e.g. "frontend", "error handling")
+
+##      Parent
+        Leave the parent as labeled
+
+##      Milestone: 
+        Add the user story to the same milestone as its parent issue
+
+##      Dates: 
+        Add start date and due date if applicable
+
+##      Time tracking: 
+        Add an estimate or time spent of the user story
+
+##      Linked items: 
+        Link related items if applicable 
+        (e.g. another user story within same area)
+
+## Linked items: 
+    Linked items: Link related items if applicable
+    (e.g. another issue within same area)
+
+## Activity: 
+    Add notes/comments about your activity to extend the automaticated activity if applicable
+
