@@ -1,15 +1,3 @@
-# Feature
-
-## Description
-What should be built?
-
----
-
-## Why
-Why is this needed?
-
----
-
 ## User Story
 **As a** [user]  
 **I want to** [action]  
@@ -24,6 +12,12 @@ Why is this needed?
 
 ---
 
+## Why
+Why is this needed?
+
+
+---
+
 ## How to Test
 1. Step 1  
 2. Step 2  
@@ -34,7 +28,3 @@ Why is this needed?
 ## Notes
 Optional technical details or constraints.
 
----
-
-## Linked Issues
-Link related issues or dependencies.
