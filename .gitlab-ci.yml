@@ -38,13 +38,15 @@ platformio-check:
 docker-engine-check:
   stage: verify-docker
   image: docker:24
+  privileged: true
   services:
     - name: docker:24-dind
       alias: docker
+      command: ["--tls=false"]
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
-    privileged: true
+
   script:
     - docker version
     - docker info
@@ -58,7 +60,8 @@ docker-compose-check:
   stage: verify-docker
   image: docker:24
   services:
-    - docker:24-dind
+    - name: docker:24-dind
+      alias: docker
   variables:
     DOCKER_TLS_CERTDIR: ""
   script:
@@ -73,7 +76,8 @@ postgres-service-check:
   stage: verify-services
   image: docker:24
   services:
-    - docker:24-dind
+    - name: docker:24-dind
+      alias: docker
   variables:
     DOCKER_TLS_CERTDIR: ""
   script:
@@ -94,7 +98,8 @@ mqtt-service-check:
   stage: verify-services
   image: docker:24
   services:
-    - docker:24-dind
+    - name: docker:24-dind
+      alias: docker
   variables:
     DOCKER_TLS_CERTDIR: ""
   script:
@@ -111,10 +116,10 @@ integration-environment-check:
   stage: integration
   image: docker:24
   services:
-    - docker:24-dind
+    - name: docker:24-dind
+      alias: docker
   variables:
     DOCKER_TLS_CERTDIR: ""
   script:
     - echo "Starting integration environment..."
-    - docker compose -f docker/docker-compose.test.yml up
-        --abort-on-container-exit
+    - docker compose -f docker/docker-compose.test.yml up --abort-on-container-exit
