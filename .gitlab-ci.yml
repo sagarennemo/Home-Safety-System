@@ -40,10 +40,12 @@ docker-engine-check:
   image: docker:24
   services:
     - docker:24-dind
+      alias: docker
   variables:
+    DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+    privileged: true
   script:
-    - echo "Checking Docker engine..."
     - docker version
     - docker info
     - docker run hello-world
