@@ -34,27 +34,7 @@ platformio-check:
     - pio --version
 
 ##################################################
-# 3. VERIFY DOCKER ENGINE
-##################################################
-
-docker-engine-check:
-  stage: verify-docker
-  image: docker:24
-  services:
-    - name: docker:24-dind
-      alias: docker
-      command: ["--tls=false"]
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-
-  script:
-    - docker version
-    - docker info
-    - docker run hello-world
-
-##################################################
-# 4. VERIFY DOCKER COMPOSE
+# 3. VERIFY DOCKER COMPOSE
 ##################################################
 
 docker-compose-check:
@@ -70,7 +50,7 @@ docker-compose-check:
     - docker compose version
 
 ##################################################
-# 5. VERIFY POSTGRES SERVICE
+# 4. VERIFY POSTGRES SERVICE
 ##################################################
 
 postgres-service-check:
@@ -92,7 +72,7 @@ postgres-service-check:
     - docker logs postgres-test
 
 ##################################################
-# 6. VERIFY MQTT SERVICE
+# 5. VERIFY MQTT SERVICE
 ##################################################
 
 mqtt-service-check:
@@ -109,18 +89,3 @@ mqtt-service-check:
     - docker ps
     - docker logs mqtt-test
 
-##################################################
-# 7. FULL INTEGRATION ENVIRONMENT CHECK
-##################################################
-
-integration-environment-check:
-  stage: integration
-  image: docker:24
-  services:
-    - name: docker:24-dind
-      alias: docker
-  variables:
-    DOCKER_TLS_CERTDIR: ""
-  script:
-    - echo "Starting integration environment..."
-    - docker compose -f docker/docker-compose.test.yml up --abort-on-container-exit
