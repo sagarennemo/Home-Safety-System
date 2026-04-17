@@ -1,0 +1,8 @@
+stages:
+  - verify
+
+verify-pipeline:
+  stage: verify
+  image: alpine
+  script:
+    - echo "GitLab CI is working!"
