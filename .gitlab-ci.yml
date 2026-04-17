@@ -38,7 +38,6 @@ platformio-check:
 docker-engine-check:
   stage: verify-docker
   image: docker:24
-  privileged: true
   services:
     - name: docker:24-dind
       alias: docker
