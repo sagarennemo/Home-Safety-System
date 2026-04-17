@@ -40,7 +40,6 @@ docker-engine-check:
   image: docker:24
   services:
     - docker:24-dind
-      alias: docker
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
