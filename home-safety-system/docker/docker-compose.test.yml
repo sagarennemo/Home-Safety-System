@@ -1,0 +1,24 @@
+services:
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: iot
+
+  mqtt:
+    image: eclipse-mosquitto
+
+  backend:
+    image: node:20
+    command: echo "backend placeholder running"
+    depends_on:
+      - postgres
+      - mqtt
+
+  test-runner:
+    image: alpine
+    command: echo "Integration test environment OK"
+    depends_on:
+      - backend

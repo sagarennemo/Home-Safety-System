@@ -1,12 +1,118 @@
 stages:
-  - verify
+  - verify-tools
+  - verify-docker
+  - verify-services
+  - integration
 
-docker-check:
-  stage: verify
+##################################################
+# 1. VERIFY NODE / FRONTEND / BACKEND TOOLING
+##################################################
+
+node-environment-check:
+  stage: verify-tools
+  image: node:20
+  script:
+    - echo "Checking Node environment..."
+    - node --version
+    - npm --version
+    - npm install -g npm@latest
+    - npm --version
+
+##################################################
+# 2. VERIFY PLATFORMIO (FIRMWARE TOOLCHAIN)
+##################################################
+
+platformio-check:
+  stage: verify-tools
+  image: python:3.11
+  script:
+    - echo "Installing PlatformIO..."
+    - pip install --upgrade pip
+    - pip install platformio
+    - pio --version
+
+##################################################
+# 3. VERIFY DOCKER ENGINE
+##################################################
+
+docker-engine-check:
+  stage: verify-docker
   image: docker:24
   services:
     - docker:24-dind
   variables:
     DOCKER_TLS_CERTDIR: ""
   script:
-    - docker --version
+    - echo "Checking Docker engine..."
+    - docker version
+    - docker info
+    - docker run hello-world
+
+##################################################
+# 4. VERIFY DOCKER COMPOSE
+##################################################
+
+docker-compose-check:
+  stage: verify-docker
+  image: docker:24
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - echo "Checking Docker Compose..."
+    - docker compose version
+
+##################################################
+# 5. VERIFY POSTGRES SERVICE
+##################################################
+
+postgres-service-check:
+  stage: verify-services
+  image: docker:24
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker run -d --name postgres-test \
+        -e POSTGRES_USER=test \
+        -e POSTGRES_PASSWORD=test \
+        -e POSTGRES_DB=iot \
+        postgres:15
+    - sleep 10
+    - docker ps
+    - docker logs postgres-test
+
+##################################################
+# 6. VERIFY MQTT SERVICE
+##################################################
+
+mqtt-service-check:
+  stage: verify-services
+  image: docker:24
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker run -d --name mqtt-test eclipse-mosquitto
+    - sleep 5
+    - docker ps
+    - docker logs mqtt-test
+
+##################################################
+# 7. FULL INTEGRATION ENVIRONMENT CHECK
+##################################################
+
+integration-environment-check:
+  stage: integration
+  image: docker:24
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - echo "Starting integration environment..."
+    - docker compose -f docker/docker-compose.test.yml up
+        --abort-on-container-exit
