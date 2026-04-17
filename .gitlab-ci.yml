@@ -11,6 +11,8 @@ stages:
 node-environment-check:
   stage: verify-tools
   image: node:20
+  variables: 
+    GIT_STRATEGY: clone
   script:
     - echo "Checking Node environment..."
     - node --version
