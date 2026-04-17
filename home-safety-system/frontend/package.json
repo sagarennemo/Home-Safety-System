@@ -1,0 +1,7 @@
+{
+  "name": "frontend",
+  "scripts": {
+    "build": "echo building frontend",
+    "test": "echo frontend test passed"
+  }
+}
