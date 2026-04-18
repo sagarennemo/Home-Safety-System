@@ -61,19 +61,13 @@ backend_tests:
     - npm install
     - npm run test
 
-firmware_build:
+firmware-build:
   stage: build
+
   image:
     name: python:3.11
     docker:
       platform: linux/amd64
-  
-
-  cache:
-    key: platformio-cache
-    paths:
-      - .pio
-      - /root/.platformio
 
   before_script:
     - pip install --upgrade pip
@@ -83,7 +77,6 @@ firmware_build:
     - cd home-safety-system/firmware
     - pio run
 
-  artifacts:
+  cache:
     paths:
-      - home-safety-system/firmware/.pio/build
-    expire_in: 1 week
+      - /root/.platformio
