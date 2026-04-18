@@ -12,7 +12,7 @@ frontend_build:
       - home-safety-system/frontend/node_modules/
 
   before_script:
-    - cd frontend
+    - cd home-safety-system/frontend
 
   script:
     - npm install
@@ -33,7 +33,7 @@ backend_build:
       - home-safety-system/backend/node_modules/
 
   before_script:
-    - cd backend
+    - cd home-safety-system/backend
 
   script:
     - npm install
