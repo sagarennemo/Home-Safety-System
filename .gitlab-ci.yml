@@ -1,51 +1,84 @@
 stages:
-  - verify-tools
-  - verify-docker
-  - verify-services
-  - integration
+  - build
+  - test
 
-##################################################
-# 1. VERIFY NODE / FRONTEND / BACKEND TOOLING
-##################################################
+frontend_build:
+  image: node:18
+  stage: build
 
-node-environment-check:
-  stage: verify-tools
-  image: node:20
-  variables: 
-    GIT_STRATEGY: clone
+  cache:
+    key: frontend-cache
+    paths:
+      - frontend/node_modules/
+
+  before_script:
+    - cd frontend
+
   script:
-    - echo "Checking Node environment..."
-    - node --version
-    - npm --version
-    - npm install -g npm@latest
-    - npm --version
+    - npm install
+    - npm run build
 
-##################################################
-# 2. VERIFY PLATFORMIO (FIRMWARE TOOLCHAIN)
-##################################################
+  artifacts:
+    paths:
+      - frontend/dist
+    expire_in: 1 week
 
-platformio-check:
-  stage: verify-tools
+backend_build:
+  image: node:18
+  stage: build
+
+  cache:
+    key: backend-cache
+    paths:
+      - backend/node_modules/
+
+  before_script:
+    - cd backend
+
+  script:
+    - npm install
+    - npm run build
+
+  artifacts:
+    paths:
+      - backend/dist
+    expire_in: 1 week
+
+
+backend_tests:
+  image: node:18
+  stage: test
+
+  cache:
+    key: backend-cache
+    paths:
+      - backend/node_modules/
+
+  before_script:
+    - cd backend
+
+  script:
+    - npm install
+    - npm run test
+
+firmware_build:
   image: python:3.11
-  script:
-    - echo "Installing PlatformIO..."
-    - pip install --upgrade pip
+  stage: build
+
+  cache:
+    key: platformio-cache
+    paths:
+      - .pio
+      - /root/.platformio
+
+  before_script:
     - pip install platformio
-    - pio --version
 
-##################################################
-# 3. VERIFY DOCKER COMPOSE
-##################################################
-
-docker-compose-check:
-  stage: verify-docker
-  image: docker:24
-  services:
-    - name: docker:24-dind
-      alias: docker
-  variables:
-    DOCKER_TLS_CERTDIR: ""
   script:
-    - echo "Checking Docker Compose..."
-    - docker compose version
+    - cd firmware
+    - pio run
 
+  artifacts:
+    paths:
+      - firmware/.pio/build
+    expire_in: 1 week
