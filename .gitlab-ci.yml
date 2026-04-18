@@ -13,7 +13,7 @@ build-frontend:
     paths:
       - home-safety-system/frontend/dist
 
-build-banckend:
+build-backend:
   stage: build
   script:
     - cd home-safety-system/backend
@@ -23,13 +23,6 @@ build-banckend:
     paths:
       - home-safety-system/backend/dist
 
-build-firmware:
-  image: python:3.11
-  stage: build
-  script:
-    - pip install platformio
-    - cd home-safety-system/firmware
-    - pio run
 
 
 
