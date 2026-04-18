@@ -23,7 +23,16 @@ build-backend:
     paths:
       - home-safety-system/backend/dist
 
-
-
-
-
+build-firmware:
+  image: ubuntu:latest
+  stage: build
+  script:
+    - apt-get update && apt-get install -y curl python3 python3-pip ca-certificates git
+    - chmod +x setup-build-env.sh
+    - ./setup-build-env.sh
+    - export PATH=$PATH:/root/bin
+    - command -v arduino-cli
+    - arduino-cli version
+    - pwd
+    - cd home-safety-system/firmware/
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
