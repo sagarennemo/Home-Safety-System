@@ -12,3 +12,18 @@ build_web_app:
   artifacts:
     paths:
       - frontend/dist
+
+build-firmware:
+  image: ubuntu:latest
+  stage: build
+  script: 
+    - chmod +x setup-build-env.sh
+    - ./setup-build-env.sh
+    - export PATH=$PATH:/root/bin
+    - pwd
+    - cd firmware/
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
+
+
+
+
