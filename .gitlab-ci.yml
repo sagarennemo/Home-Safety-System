@@ -26,6 +26,6 @@ build-backend:
 build-platformio:
   stage: build
   script:
-    - pip install --upgrade pip
-    - pip install platformio
+    - pip3 install --upgrade pip
+    - pip3 install platformio
     - pio --version
