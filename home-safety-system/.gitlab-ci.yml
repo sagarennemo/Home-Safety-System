@@ -1,0 +1,78 @@
+stages:
+  - build
+  - test
+
+frontend_build:
+  image: node:18
+  stage: build
+
+  cache:
+    key: frontend-cache
+    paths:
+      - frontend/node_modules/
+
+  before_script:
+    - cd frontend
+
+  script:
+    - npm install
+    - npm run build
+
+  artifacts:
+    paths:
+      - frontend/dist
+    expire_in: 1 week
+
+backend_build:
+  image: node:18
+  stage: build
+
+  cache:
+    key: backend-cache
+    paths:
+      - backend/node_modules/
+
+  before_script:
+    - cd backend
+
+  script:
+    - npm install
+    - npm run build
+
+  artifacts:
+    paths:
+      - backend/dist
+    expire_in: 1 week
+
+
+backend_tests:
+  image: node:18
+  stage: test
+
+  cache:
+    key: backend-cache
+    paths:
+      - backend/node_modules/
+
+  before_script:
+    - cd backend
+
+  script:
+    - npm install
+    - npm run test
+
+firmware_build:
+  stage: build
+
+  image:
+    name: platformio/platformio-core
+    docker:
+      platform: linux/amd64
+
+  cache:
+    paths:
+      - ~/.platformio
+
+  script:
+    - cd firmware
+    - pio run
