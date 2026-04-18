@@ -9,7 +9,7 @@ frontend_build:
   cache:
     key: frontend-cache
     paths:
-      - frontend/node_modules/
+      - home-safety-system/frontend/node_modules/
 
   before_script:
     - cd frontend
@@ -30,7 +30,7 @@ backend_build:
   cache:
     key: backend-cache
     paths:
-      - backend/node_modules/
+      - home-safety-system/backend/node_modules/
 
   before_script:
     - cd backend
@@ -41,7 +41,7 @@ backend_build:
 
   artifacts:
     paths:
-      - backend/dist
+      - home-safety-system/backend/dist
     expire_in: 1 week
 
 
@@ -52,10 +52,10 @@ backend_tests:
   cache:
     key: backend-cache
     paths:
-      - backend/node_modules/
+      - home-safety-system/backend/node_modules/
 
   before_script:
-    - cd backend
+    - cd home-safety-system/backend
 
   script:
     - npm install
@@ -75,10 +75,10 @@ firmware_build:
     - pip install platformio
 
   script:
-    - cd firmware
+    - cd home-safety-system/firmware
     - pio run
 
   artifacts:
     paths:
-      - firmware/.pio/build
+      - home-safety-system/firmware/.pio/build
     expire_in: 1 week
