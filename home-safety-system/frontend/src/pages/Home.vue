@@ -97,7 +97,7 @@
   color: #484654;
   width: 100%;
   min-height: 100vh;
-  background: #fffff;
+  background: #ffffff;
   padding-bottom: 40px;
   padding-top: 70px;
   display: flex;
