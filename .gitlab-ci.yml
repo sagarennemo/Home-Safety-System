@@ -1,31 +1,11 @@
 image: node:20
-
+#
 stages:
   - build
 
-build-frontend:
-  stage: build
-  script:
-    - cd home-safety-system/frontend
-    - npm install
-    - npm run build
-  artifacts:
-    paths:
-      - home-safety-system/frontend/dist
+build-firmware:
+  stage:
+    - build
 
-build-backend:
-  stage: build
-  script:
-    - cd home-safety-system/backend
-    - npm install
-    - npm run build
-  artifacts:
-    paths:
-      - home-safety-system/backend/dist
-
-build-platformio:
-  stage: build
-  script:
-    - pip3 install --upgrade pip
-    - pip3 install platformio
-    - pio --version
+  script: 
+    - pip install -U platformio
