@@ -1,29 +1,32 @@
 image: node:20
-
+#
 stages:
   - build
 
-build_web_app:
-  stage: build
-  script:
-    - cd frontend
-    - npm install
-    - npm run build
-  artifacts:
-    paths:
-      - frontend/dist
+#build_web_app:
+#  stage: build
+#  script:
+#    - cd frontend
+#    - npm install
+#    - npm run build
+#  artifacts:
+#    paths:
+#      - frontend/dist
+#
+#build-firmware:
+#  image: ubuntu:latest
+#  stage: build
+#  script: 
+#    - chmod +x setup-build-env.sh
+#    - ./setup-build-env.sh
+#    - export PATH=$PATH:/root/bin
+#    - pwd
+#    - cd firmware/
+#    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
 
 build-firmware:
-  image: ubuntu:latest
-  stage: build
+  stage:
+    - build
+
   script: 
-    - chmod +x setup-build-env.sh
-    - ./setup-build-env.sh
-    - export PATH=$PATH:/root/bin
-    - pwd
-    - cd firmware/
-    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
-
-
-
-
+    - pip install -U platformio
