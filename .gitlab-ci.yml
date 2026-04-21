@@ -10,8 +10,10 @@ cache:
 before_script:
   - python -m pip install --upgrade pip
   - python -m pip install platformio
-  - cd home-safety-system/firmware
+  
 
-build:
+build-firmware:
+  stage: build
   script:
+    - cd $CI_PROJECT_DIR/home-safety-system/firmware
     - pio run
