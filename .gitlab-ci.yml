@@ -1,10 +1,14 @@
 image: python:3.11
 
 stages:
-  - build
+  - firmware
+  - frontend
+
+variables:
+  GIT_STRATEGY: clone
 
 build-firmware:
-  stage: build
+  stage: firmware
   cache:
     paths:
       - .platformio/
@@ -19,14 +23,14 @@ build-firmware:
 
 build-application:
   image: node:20
-  stage: build
+  stage: frontend
 
-  cache: 
+  cache:
     paths:
-      - frontend/node_modules
+      - frontend/.npm
 
   before_script:
     - cd frontend
-    - npm install
+    - npm ci
   script:
     - npm run build
