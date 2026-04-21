@@ -4,8 +4,7 @@ stages:
   - build
 
 build-firmware:
-  stage:
-    - build
+  stage: build
 
   script: 
     - pip install -U platformio
