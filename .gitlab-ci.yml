@@ -1,20 +1,20 @@
 image: python:3.11
 
 stages:
-  - firmware
+  - arduino
   - frontend
 
 variables:
   GIT_STRATEGY: clone
 
-build-firmware:
+build-arduino:
   image: ubuntu:22.04
-  stage: firmware
+  stage: arduino
   variables: 
     ARDUINO_CLI_VERSION: "latest"
   cache:
     paths:
-      - firmware/.arduino15
+      - arduino/.arduino15
 
   before_script:
     - apt-get update
