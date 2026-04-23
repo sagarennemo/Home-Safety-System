@@ -28,7 +28,7 @@ build-firmware:
     - arduino-cli core install esp32:esp32
 
   script:
-    - arduino-cli compile --fqbn esp32:esp32:esp32 ./arduino_project
+    - arduino-cli compile --fqbn esp32:esp32:esp32 ./firmware
     
 
 build-application:
