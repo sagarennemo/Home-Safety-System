@@ -50,28 +50,29 @@
   </div>
 </template>
 
-<script>
-export default {
-  data() {
-    return {
-      username: '',
-      pin: '',
-      errorMessage: '',
-    }
-  },
-  methods: {
-    handleLogin() {
-      const usrname = 'admin'
-      const pinCode = '1234'
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
-      if (this.username === usrname && this.pin === pinCode) {
-        this.$router.push('/home')
-        console.log('Log in successful')
-      } else {
-        this.errorMessage = 'Wrong username or pin, try again.'
-      }
-    },
-  },
+const router = useRouter()
+const auth = useAuthStore()
+
+const defaultUsername = ref('admin')
+const defaultPin = ref('1234')
+
+const username = ref('')
+const pin = ref('')
+const errorMessage = ref('')
+
+function handleLogin() {
+  if (defaultUsername.value === username.value && defaultPin.value === pin.value) {
+    auth.username = username.value
+    auth.pin = pin.value
+    router.replace('/home')
+  } else {
+    errorMessage.value = 'Invalid username or pin'
+  }
 }
 </script>
 
