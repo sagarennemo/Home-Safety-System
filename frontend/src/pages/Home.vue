@@ -17,23 +17,33 @@
         <h2>Alarm Control</h2>
       </div>
       <!--Button needed here, for later arming/disarming-->
-      <div class="armed-box">
-        <p id="armed">ARMED</p>
-        <ul>
-          <li>Red LED ON</li>
-          <li>Motion Sensor ON</li>
-          <li>Flame Sensor ON</li>
-          <li>Sound Sensor ON</li>
-        </ul>
+      <div v-if="isArmed">
+        <div class="armed-box">
+          ARMED
+          <ul>
+            <div v-for="sensor in sensors" :key="sensor.name">
+              <li>
+                <label for="sensor.name"
+                  >{{ sensor.name }}
+                  <input type="checkbox" :id="sensor.name" v-model="sensor.enabled" />
+                </label>
+              </li>
+            </div>
+          </ul>
+        </div>
+        <button class="btn-disarm" @click="changeState">DISARM</button>
       </div>
-      <div class="disarmed-box">
-        <p id="disarmed">DISARM</p>
-        <ul>
-          <li>Green LED ON</li>
-          <li>Motion Sensor OFF</li>
-          <li>Flame Sensor OFF</li>
-          <li>Sound Sensor OFF</li>
-        </ul>
+      <div v-else>
+        <button class="btn-arm" @click="changeState">ARM</button>
+        <div class="disarmed-box">
+          <p id="disarmed">DISARMED</p>
+          <ul>
+            <li>Green LED ON</li>
+            <li>Motion Sensor OFF</li>
+            <li>Flame Sensor OFF</li>
+            <li>Sound Sensor OFF</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -84,6 +94,23 @@
     </section>
   </main>
 </template>
+
+<script setup>
+import { ref } from 'vue'
+
+const isArmed = ref(true)
+const sensors = ref([
+  { name: 'Motion detector', enabled: true },
+  { name: 'Flame sensor', enabled: true },
+  { name: 'Sound sensor', enabled: true },
+  { name: 'Temperature and Humidity sensor', enabled: true },
+])
+
+function changeState() {
+  isArmed.value = !isArmed.value
+}
+</script>
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
 .home {
@@ -172,16 +199,49 @@
 }
 
 .armed-box {
-  background: #ffb470;
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50);
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   padding: 15px;
   border-radius: 8px;
   width: 60%;
+  margin-bottom: 15px;
+}
+
+.btn-disarm {
+  background: linear-gradient(to right, #d0f0bf, #a8e6cf, #74b49a);
+  color: white;
+  font-weight: bold;
+  font-size: 20px;
+  padding: 12px 50px;
+  border: white solid;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn-arm {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50);
+  color: white;
+  font-weight: bold;
+  font-size: 20px;
+  padding: 12px 50px;
+  border: white solid;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.disarmed-box {
+  background: linear-gradient(to right, #d0f0bf, #a8e6cf, #74b49a);
+  color: black;
+  box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
+  padding: 15px;
+  border-radius: 8px;
+  width: 60%;
+  margin-top: 15px;
 }
 
 .armed {
   color: #444;
 }
+
 /*SENSOR DATA Rows*/
 
 .sensors-row {
