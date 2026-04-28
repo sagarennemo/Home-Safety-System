@@ -54,13 +54,15 @@
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.motion }}</p>
       </div>
 
       <div class="box">
         <div class="box-header">
           <img class="icon" src="/img/lock.svg" />
-          <h3>Locks</h3>
+          <h3>Loudness</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.loudness }}</p>
       </div>
 
       <div class="box">
@@ -78,6 +80,7 @@
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.temperature }} °C</p>
       </div>
 
       <div class="box-second">
@@ -85,6 +88,7 @@
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.humidity }} %</p>
       </div>
     </div>
 
