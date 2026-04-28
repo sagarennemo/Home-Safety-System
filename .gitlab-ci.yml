@@ -1,3 +1,5 @@
+image: python:3.11
+
 stages:
   - arduino
   - frontend
@@ -6,7 +8,7 @@ variables:
   GIT_STRATEGY: clone
 
 build-arduino:
-  image: arduino/arduino-cli
+  image: ubuntu:22.04
   stage: arduino
 
   cache:
