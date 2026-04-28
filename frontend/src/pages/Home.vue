@@ -96,15 +96,60 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import mqtt from 'mqtt'
 
 const isArmed = ref(true)
 const sensors = ref([
   { name: 'Motion detector', enabled: true },
+  { name: 'Loudness sensor', enabled: true },
   { name: 'Flame sensor', enabled: true },
   { name: 'Sound sensor', enabled: true },
   { name: 'Temperature and Humidity sensor', enabled: true },
 ])
+
+// Live sensor data from Wio Terminal
+const sensorData = ref({
+  loudness: '--',
+  motion: '--',
+  temperature: '--',
+  humidity: '--',
+})
+
+const mqttStatus = ref('Connecting...')
+let client = null
+
+onMounted(() => {
+  // WebSockets port 8000 — browsers can't use TCP port 1883
+  client = mqtt.connect('ws://broker.hivemq.com:8000/mqtt')
+
+  client.on('connect', () => {
+    mqttStatus.value = 'Connected'
+    client.subscribe('home/wio/sensors')
+  })
+
+  client.on('message', (topic, message) => {
+    try {
+      const data = JSON.parse(message.toString())
+      sensorData.value = {
+        loudness: data.loudness,
+        motion: data.motion === 1 ? 'Detected' : 'Clear',
+        temperature: data.temperature.toFixed(1),
+        humidity: data.humidity.toFixed(1),
+      }
+    } catch (error) {
+      console.error('Bad MQTT message:', error)
+    }
+  })
+
+  client.on('error', (err) => {
+    mqttStatus.value = 'Error: ' + err.message
+  })
+
+  client.on('offline', () => {
+    mqttStatus.value = 'Disconnected'
+  })
+})
 
 function changeState() {
   isArmed.value = !isArmed.value
