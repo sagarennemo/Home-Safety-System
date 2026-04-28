@@ -7,7 +7,6 @@
 #include <WiFiClient.h>
 #include <MQTTClient.h>
 
-
 WiFiClient net;
 TFT_eSPI tft;
 
@@ -20,14 +19,17 @@ int motionPin = D5;
 //int flamePin = D8;
 //int redLedPin = D7;
 
+
 //Temp&Hum SetUp
 #define DHTPIN 8
 #define DHTTYPE DHT11
 DHT dht(DHTPIN, DHTTYPE);
 
+
 //WiFi
 const char* ssid = "Milica";// here you must add your own hotspot name and password in the line below
 const char* password = "micka2004";
+
 
 // MQTT over WebSockets
 
@@ -37,30 +39,46 @@ MQTTClient mqttClient(256);
 void logError(const char* message) {
   Serial.println(message);
 
+
   tft.fillRect(0, 0, 320, 30, TFT_RED);
   tft.setCursor(5, 5);
   tft.setTextColor(TFT_WHITE, TFT_RED);
   tft.print(message);
 
+
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
 }
 
+
 //Mqtt reconnecting connection error handling
 void mqttReconnect() {
-  while (!mqttClient.connected()) {
+  if (!mqttClient.connected()) {
     Serial.println("MQTT: reconnecting...");
 
-    if (mqttClient.connect("WioTerminalWebSocketClient")) {
+
+    if (mqttClient.connect("wio-client-123")) {
       Serial.println("MQTT connected!");
     } else {
-      logError("MQTT ERROR: reconnect failed");
-      delay(2000);
+      Serial.print("Failed, error: ");
+      Serial.println(mqttClient.lastError());
     }
+  }
+}
+// "helper" for speaker tone, cause tone() did not work
+void playTone(int pin, int frequency, int durationMs) {
+  long halfPeriod = 1000000L / frequency / 2;  // microseconds, for duration of the sound
+  long endTime = millis() + durationMs;
+  while (millis() < endTime) {
+    digitalWrite(pin, HIGH);
+    delayMicroseconds(halfPeriod);
+    digitalWrite(pin, LOW);
+    delayMicroseconds(halfPeriod);
   }
 }
 
 
 void setup() {
+
 
 //Display usage setup
   tft.begin();
@@ -80,7 +98,7 @@ void setup() {
 
 //Starts DHT11 Sensor(temp&hum)
   dht.begin();
-  
+
 
 // WiFi
   WiFi.begin(ssid, password);
@@ -100,26 +118,19 @@ void setup() {
       break;
     }
   }
-
   if (WiFi.status() == WL_CONNECTED) {
     Serial.println("\nWiFi connected!");
   }
 
-  // WebSocket connecting 
-  Serial.println("Connecting WebSocket...");
   mqttClient.begin("broker.hivemq.com", 1883, net);
-
   mqttReconnect();
 }
 
 void loop() {
-  // To keep the mqtt and websockets 
-
+  // To keep the mqtt and websockets
+  
   mqttClient.loop();
-
-  if (!mqttClient.connected()) {
-    mqttReconnect();
-  }
+  mqttReconnect();
 
   // Sensor reading logic
   loudness = analogRead(loudnessPin);
@@ -128,41 +139,42 @@ void loop() {
   float temperature = dht.readTemperature();
 
   // TFT display
-  tft.fillRect(20, 50, 200, 30, TFT_BLACK);
+  tft.fillRect(20, 50, 280, 120, TFT_BLACK);
   tft.setCursor(20, 50);
   tft.print("Loudness: ");
   tft.print(loudness);
 
+
   tft.setCursor(20, 80);
   tft.print("Motion: ");
   tft.print(motion);
+
 
   tft.setCursor(20, 110);
   tft.print("Temp: ");
   tft.print(temperature);
   tft.print(" C");
 
+
   tft.setCursor(20, 140);
   tft.print("Humidity: ");
   tft.print(humidity);
   tft.print(" %");
 
+  
   // Alarm logic
   if ((motion == HIGH) || (loudness >= 900)) {
-    tone(speakerPin, 2500);
-    delay(50);
-    tone(speakerPin, 1000);
-    delay(50);
+    playTone(speakerPin, 2500, 50);
+    playTone(speakerPin, 1000, 50);
   } else if (loudness >= 200) {
     analogWrite(WIO_BUZZER, 128);
-    delay(1000);
     analogWrite(WIO_BUZZER, 0);
-    delay(1000);
   } else {
-    noTone(speakerPin);
+    digitalWrite(speakerPin, LOW);
+    analogWrite(WIO_BUZZER, 0);
   }
 
-  // JSON 
+  // JSON
   String payload = "{";
   payload += "\"loudness\":" + String(loudness) + ",";
   payload += "\"motion\":" + String(motion) + ",";
@@ -170,12 +182,17 @@ void loop() {
   payload += "\"humidity\":" + String(humidity);
   payload += "}";
 
+
   // Publish
   bool ok = mqttClient.publish("home/wio/sensors", payload);
+  
 
   if (!ok) {
     logError("MQTT ERROR: publish failed");
   }
 
+  
   delay(200);
 }
+
+
