@@ -49,14 +49,14 @@
 
     <!--First row of sensors-->
     <div class="sensors-row">
-      <div class="box box-motion">
+      <div class="box" :class="motionTheme">
         <div class="box-header">
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
       </div>
 
-      <div class="box box-flame">
+      <div class="box" :class="flameTheme">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
@@ -66,7 +66,7 @@
 
     <!--Second row of sensors-->
     <div class="sensors-row">
-      <div class="box-second box-temp">
+      <div class="box-second" :class="tempTheme">
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3> 
@@ -74,7 +74,7 @@
         </div>
       </div>
 
-      <div class="box-second box-hum">
+      <div class="box-second" :class="humTheme">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -91,7 +91,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 
 const isArmed = ref(true)
 const sensors = ref([
@@ -104,6 +104,48 @@ const sensors = ref([
 function changeState() {
   isArmed.value = !isArmed.value
 }
+
+const temperature = ref(0)
+const humidity = ref(0)
+const motion = ref(0)
+const flame = ref(0)
+
+const tempTheme = computed (() => {
+  if (temperature.value > 40) return 'heat'
+  if (temperature.value < 10) return 'cold'
+  return null
+})
+
+const humTheme = computed(() => {
+  if (humidity.value > 60) return 'wet'
+  if (humidity.value < 10) return 'dry'
+  return null
+})
+
+const motionTheme = computed(() => {
+  if (motion.value >= 1) return 'motion'
+  return null
+})
+
+const flameTheme = computed(() => {
+  if (flame.value >= 1) return 'flame'
+  return null
+})
+
+onMounted(() => {
+  setInterval(() => {
+    temperature.value = Math.floor(Math.random() * 40)
+    humidity.value = Math.floor(Math.random() * 60)
+  }, 2000)
+})
+
+onMounted(() => {
+  setInterval(() => {
+    motion.value = Math.floor(Math.random() * 2)
+    flame.value = Math.floor(Math.random() * 2)
+  }, 2000)
+})
+
 </script>
 
 <style>
@@ -118,13 +160,6 @@ function changeState() {
   --box-motion: #eeeeee;
   --box-flame: #eeeeee;
 }
-
-[data-temp="heat"] { --box-temp: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
-[data-temp="cold"] { --box-temp: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec); }
-[data-humidity="dry"] { --box-hum: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
-[data-humidity="wet"] { --box-hum: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec); }
-[data-motion="motion"] { --box-motion: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
-[data-fire="flame"] { --box-flame: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
 
 </style>
 <style scoped>
@@ -268,22 +303,31 @@ function changeState() {
   padding: 15px;
   border-radius: 10px;
   align-content: center;
+  background: #eeeeee
 }
 
-.box-temp {
-  background: var(--box-temp);
+.heat {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
-.box-hum {
-  background: var(--box-hum);
+.cold {
+  background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
 }
 
-.box-motion {
-  background: var(--box-motion);
+.dry {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
-.box-flame {
-  background: var(--box-flame);
+.wet {
+  background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
+}
+
+.motion {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
+.flame {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
 .box-header {
