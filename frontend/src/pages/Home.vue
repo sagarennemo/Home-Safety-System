@@ -104,6 +104,7 @@
 import { ref, computed, onMounted } from 'vue'
 
 const isArmed = ref(true)
+
 const sensors = ref([
   { id: 'motion', name: 'Motion detector', enabled: true },
   { id: 'flame', name: 'Flame sensor', enabled: true },
@@ -115,11 +116,11 @@ function changeState() {
   isArmed.value = !isArmed.value
 }
 
-const temperature = ref(false)
-const humidity = ref(false)
-const motion = ref(false)
-const flame = ref(false)
-const sound = ref(false)
+const temperature = ref(0)
+const humidity = ref(0)
+const motion = ref(0)
+const flame = ref(0)
+const sound = ref(0)
 
 const isSensorEnabled = (id) => 
   sensors.value.find(s => s.id === id)?.enabled
@@ -129,17 +130,19 @@ const isAlarmTriggered = computed(() => {
 
   const alarms = []
 
-  if (isSensorEnabled('temp and hum') && temperature.value > 40)
-    alarms.push('heat')
+  if (isSensorEnabled('temp and hum')){
+    if (temperature.value > 40)
+      alarms.push('heat')
 
-  if (isSensorEnabled('temp and hum') && temperature.value < 10)
-    alarms.push('cold')
+    if (temperature.value < 10)
+      alarms.push('cold')
 
-  if (isSensorEnabled('temp and hum') && humidity.value > 60)
-    alarms.push('wet')
+    if (humidity.value > 60)
+      alarms.push('wet')
 
-  if (isSensorEnabled('temp and hum') && humidity.value < 10)
-    alarms.push('dry')
+    if (humidity.value < 10)
+      alarms.push('dry')
+  }
 
   if (isSensorEnabled('motion') && motion.value > 0)
     alarms.push('motion')
@@ -154,7 +157,7 @@ const isAlarmTriggered = computed(() => {
 })
 
 // placeholder for actual input data, only used to simulate
-// currently working on 10 sec intervals
+// currently working on 5 sec intervals
 onMounted(() => {
   setInterval(() => {
     temperature.value = Math.floor(Math.random() * 100)
