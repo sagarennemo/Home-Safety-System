@@ -49,41 +49,36 @@
 
     <!--First row of sensors-->
     <div class="sensors-row">
-      <div class="box">
+      <div class="box box-motion">
         <div class="box-header">
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
       </div>
 
-      <div class="box">
-        <div class="box-header">
-          <img class="icon" src="/img/lock.svg" />
-          <h3>Locks</h3>
-        </div>
-      </div>
-
-      <div class="box">
+      <div class="box box-flame">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
-          <h3>Smoke Detector</h3>
+          <h3>Flame Detection</h3>
         </div>
       </div>
     </div>
 
     <!--Second row of sensors-->
     <div class="sensors-row">
-      <div class="box-second">
+      <div class="box-second box-temp">
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
-          <h3>Temperature</h3>
+          <h3>Temperature</h3> 
+          <h3 class="value">Value</h3>
         </div>
       </div>
 
-      <div class="box-second">
+      <div class="box-second box-hum">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
+          <h3 class="value">Value</h3>
         </div>
       </div>
     </div>
@@ -116,10 +111,24 @@ function changeState() {
 .home {
   font-family: 'Roboto', sans-serif;
 }
+
+:root{
+  --box-temp: #eeeeee;
+  --box-hum: #eeeeee;
+  --box-motion: #eeeeee;
+  --box-flame: #eeeeee;
+}
+
+[data-temp="heat"] { --box-temp: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
+[data-temp="cold"] { --box-temp: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec); }
+[data-humidity="dry"] { --box-hum: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
+[data-humidity="wet"] { --box-hum: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec); }
+[data-motion="motion"] { --box-motion: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
+[data-fire="flame"] { --box-flame: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50); }
+
 </style>
 <style scoped>
 /*LAYOUT*/
-
 .home {
   color: #484654;
   width: 100%;
@@ -255,16 +264,36 @@ function changeState() {
 .box,
 .box-second {
   flex: 1;
-  background: #eeeeee;
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   padding: 15px;
   border-radius: 10px;
+  align-content: center;
+}
+
+.box-temp {
+  background: var(--box-temp);
+}
+
+.box-hum {
+  background: var(--box-hum);
+}
+
+.box-motion {
+  background: var(--box-motion);
+}
+
+.box-flame {
+  background: var(--box-flame);
 }
 
 .box-header {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.value{
+  margin-left: 200px;
 }
 
 /*ACTIVITY Section*/
