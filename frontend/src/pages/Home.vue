@@ -49,14 +49,14 @@
 
     <!--First row of sensors-->
     <div class="sensors-row">
-      <div class="box" :class="motionTheme">
+      <div class="box" :class="{ motion: isAlarmTriggered.includes('motion') }">
         <div class="box-header">
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
       </div>
 
-      <div class="box" :class="soundTheme">
+      <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
         <div class="box-header">
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
@@ -64,7 +64,7 @@
       </div>
 
 
-      <div class="box" :class="flameTheme">
+      <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
@@ -74,14 +74,18 @@
 
     <!--Second row of sensors-->
     <div class="sensors-row">
-      <div class="box-second" :class="tempTheme">
+      <div class="box" :class="{ 
+        heat: isAlarmTriggered.includes('heat'), 
+        cold: isAlarmTriggered.includes('cold') }">
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3> 
         </div>
       </div>
 
-      <div class="box-second" :class="humTheme">
+      <div class="box" :class="{ 
+        dry: isAlarmTriggered.includes('dry'), 
+        wet: isAlarmTriggered.includes('wet') }">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -104,44 +108,49 @@ const sensors = ref([
   { id: 'motion', name: 'Motion detector', enabled: true },
   { id: 'flame', name: 'Flame sensor', enabled: true },
   { id: 'sound', name: 'Sound sensor', enabled: true },
-  { name: 'Temperature and Humidity sensor', enabled: true },
+  { id: 'temp and hum', name: 'Temperature and Humidity sensor', enabled: true },
 ])
 
 function changeState() {
   isArmed.value = !isArmed.value
 }
 
-const temperature = ref(0)
-const humidity = ref(0)
-const motion = ref(0)
-const flame = ref(0)
-const sound = ref(0)
+const temperature = ref(false)
+const humidity = ref(false)
+const motion = ref(false)
+const flame = ref(false)
+const sound = ref(false)
 
-const tempTheme = computed (() => {
-  if (temperature.value > 40) return 'heat'
-  if (temperature.value < 10) return 'cold'
-  return null
-})
+const isSensorEnabled = (id) => 
+  sensors.value.find(s => s.id === id)?.enabled
 
-const humTheme = computed(() => {
-  if (humidity.value > 60) return 'wet'
-  if (humidity.value < 10) return 'dry'
-  return null
-})
+const isAlarmTriggered = computed(() => {
+  if (!isArmed.value) return []
 
-const motionTheme = computed(() => {
-  if (motion.value >= 1) return 'motion'
-  return null
-})
+  const alarms = []
 
-const flameTheme = computed(() => {
-  if (flame.value >= 1) return 'flame'
-  return null
-})
+  if (isSensorEnabled('temp and hum') && temperature.value > 40)
+    alarms.push('heat')
 
-const soundTheme = computed(() => {
-  if (sound.value > 800) return 'sound'
-  return null
+  if (isSensorEnabled('temp and hum') && temperature.value < 10)
+    alarms.push('cold')
+
+  if (isSensorEnabled('temp and hum') && humidity.value > 60)
+    alarms.push('wet')
+
+  if (isSensorEnabled('temp and hum') && humidity.value < 10)
+    alarms.push('dry')
+
+  if (isSensorEnabled('motion') && motion.value > 0)
+    alarms.push('motion')
+
+  if (isSensorEnabled('sound') && sound.value > 800)
+    alarms.push('sound')
+
+  if (isSensorEnabled('flame') && flame.value > 0)
+    alarms.push('flame')
+
+  return alarms
 })
 
 // placeholder for actual input data, only used to simulate
@@ -153,7 +162,7 @@ onMounted(() => {
     motion.value = Math.floor(Math.random() * 2)
     flame.value = Math.floor(Math.random() * 2)
     sound.value = Math.floor(Math.random() * 1024) 
-  }, 10000)
+  }, 5000)
 })
 
 </script>
