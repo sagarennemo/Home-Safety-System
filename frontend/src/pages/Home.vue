@@ -56,6 +56,14 @@
         </div>
       </div>
 
+      <div class="box" :class="soundTheme">
+        <div class="box-header">
+          <img class="icon" src="/img/lock.svg" />
+          <h3>Sound</h3>
+        </div>
+      </div>
+
+
       <div class="box" :class="flameTheme">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
@@ -70,7 +78,6 @@
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3> 
-          <h3 class="value">Value</h3>
         </div>
       </div>
 
@@ -78,7 +85,6 @@
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
-          <h3 class="value">Value</h3>
         </div>
       </div>
     </div>
@@ -95,9 +101,9 @@ import { ref, computed, onMounted } from 'vue'
 
 const isArmed = ref(true)
 const sensors = ref([
-  { name: 'Motion detector', enabled: true },
-  { name: 'Flame sensor', enabled: true },
-  { name: 'Sound sensor', enabled: true },
+  { id: 'motion', name: 'Motion detector', enabled: true },
+  { id: 'flame', name: 'Flame sensor', enabled: true },
+  { id: 'sound', name: 'Sound sensor', enabled: true },
   { name: 'Temperature and Humidity sensor', enabled: true },
 ])
 
@@ -109,6 +115,7 @@ const temperature = ref(0)
 const humidity = ref(0)
 const motion = ref(0)
 const flame = ref(0)
+const sound = ref(0)
 
 const tempTheme = computed (() => {
   if (temperature.value > 40) return 'heat'
@@ -132,18 +139,21 @@ const flameTheme = computed(() => {
   return null
 })
 
-onMounted(() => {
-  setInterval(() => {
-    temperature.value = Math.floor(Math.random() * 40)
-    humidity.value = Math.floor(Math.random() * 60)
-  }, 2000)
+const soundTheme = computed(() => {
+  if (sound.value > 800) return 'sound'
+  return null
 })
 
+// placeholder for actual input data, only used to simulate
+// currently working on 10 sec intervals
 onMounted(() => {
   setInterval(() => {
+    temperature.value = Math.floor(Math.random() * 100)
+    humidity.value = Math.floor(Math.random() * 101)
     motion.value = Math.floor(Math.random() * 2)
     flame.value = Math.floor(Math.random() * 2)
-  }, 2000)
+    sound.value = Math.floor(Math.random() * 1024) 
+  }, 10000)
 })
 
 </script>
@@ -330,14 +340,14 @@ onMounted(() => {
   background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
+.sound {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
 .box-header {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.value{
-  margin-left: 200px;
 }
 
 /*ACTIVITY Section*/
