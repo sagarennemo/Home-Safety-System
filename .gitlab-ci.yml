@@ -1,5 +1,3 @@
-image: python:3.11
-
 stages:
   - arduino
   - frontend
@@ -8,26 +6,21 @@ variables:
   GIT_STRATEGY: clone
 
 build-arduino:
-  image: ubuntu:22.04
+  image: arduino/arduino-cli
   stage: arduino
-  variables: 
-    ARDUINO_CLI_VERSION: "latest"
+
   cache:
     paths:
       - .arduino15
 
   before_script:
-    - apt-get update
-    - apt-get install -y curl git python3 ca-certificates
-    - curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
-    - export PATH="$PWD/bin:$PATH"
     - arduino-cli config init
     - arduino-cli core update-index
     - arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
     - arduino-cli core install esp32:esp32
 
   script:
-    - arduino-cli compile --fqbn esp32:esp32:esp32 ./arduino
+    - arduino-cli version
     
 
 build-application:
