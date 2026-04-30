@@ -72,6 +72,8 @@ function handleLogin() {
     router.replace('/home')
   } else {
     errorMessage.value = 'Invalid username or pin'
+    username.value = ''
+    pin.value = ''
   }
 }
 </script>
@@ -152,6 +154,7 @@ function handleLogin() {
   border-radius: 15px;
   width: 100%;
   outline: none;
+  cursor: text;
 }
 
 .checkbox {
