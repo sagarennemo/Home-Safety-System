@@ -134,7 +134,7 @@
 
 <script setup>
 import { useSettingsStore, useAuthStore } from '@/stores/auth'
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import mqtt from 'mqtt'
 
 const settings = useSettingsStore()
@@ -241,9 +241,24 @@ const isAlarmTriggered = computed(() => {
 // currently working on 5 sec intervals
 onMounted(() => {
   setInterval(() => {
-    flame.value = Math.floor(Math.random() * 100)
-  }, 5000)
+    flame.value = Math.floor(Math.random() * 20)
+  }, 1000)
 })
+
+const previousAlarms = ref([])
+
+watch(isAlarmTriggered, (newAlarms) => {
+    const added = newAlarms.filter(trigger => !previousAlarms.value.includes(trigger))
+
+    added.forEach((type) => {
+      settings.triggerAlarm(type)
+    })
+
+    previousAlarms.value = [...newAlarms]
+  },
+
+  { deep: true }
+)
 
 </script>
 
