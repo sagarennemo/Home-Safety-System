@@ -17,29 +17,28 @@
         <h2>Alarm Control</h2>
       </div>
       <!--Button needed here, for later arming/disarming-->
-      <div v-if="isArmed">
+      <div v-if="settings.isArmed">
         <div class="armed-box">
           ARMED
           <ul>
-            <div v-for="sensor in sensors" :key="sensor.name">
-              <li>
-                <label for="sensor.name"
-                  >{{ sensor.name }}
-                  <input type="checkbox" :id="sensor.name" v-model="sensor.enabled" />
-                </label>
-              </li>
-            </div>
+            <li v-for="sensor in settings.sensors" :key="sensor.name">
+              <label for="sensor.name"
+                >{{ sensor.name }}
+                <input type="checkbox" :id="sensor.name" v-model="sensor.enabled" />
+              </label>
+            </li>
           </ul>
         </div>
-        <button class="btn-disarm" @click="changeState">DISARM</button>
+        <button class="btn-disarm" @click="isOpen = true">DISARM</button>
       </div>
       <div v-else>
-        <button class="btn-arm" @click="changeState">ARM</button>
+        <button class="btn-arm" @click="isOpen = true">ARM</button>
         <div class="disarmed-box">
           <p id="disarmed">DISARMED</p>
           <ul>
             <li>Green LED ON</li>
             <li>Motion Sensor OFF</li>
+            <li>Loudness Sensor OFF</li>
             <li>Flame Sensor OFF</li>
             <li>Sound Sensor OFF</li>
           </ul>
@@ -54,6 +53,7 @@
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.motion }}</p>
       </div>
 
       <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
@@ -61,6 +61,7 @@
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.loudness }}</p>
       </div>
 
 
@@ -81,6 +82,7 @@
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3> 
         </div>
+        <p class="sensor-value">{{ sensorData.temperature }} °C</p>
       </div>
 
       <div class="box" :class="{ 
@@ -90,20 +92,112 @@
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.humidity }} %</p>
       </div>
     </div>
 
     <section class="activity">
+      <div class=""></div>
       <h3>Activity</h3>
-      <!-- EMPTY container, can add real time values later -->
+      <div v-for="log in settings.activity" :key="log.time" class="activity-log">
+        <p>{{ log.message }}</p>
+        <p>{{ log.time }}</p>
+      </div>
     </section>
+    <teleport to="body">
+      <div class="modal-bg" v-if="isOpen">
+        <div class="modal">
+          <p>Enter Pin to {{ settings.isArmed ? 'disarm' : 'arm' }} the system</p>
+          <form @submit.prevent="confirm">
+            <input
+              id="pin"
+              v-model="pinInput"
+              type="password"
+              class="input-field"
+              placeholder="Enter Your Pin"
+              maxlength="4"
+              inputmode="numeric"
+              required
+            />
+
+            <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+            <div class="modal-buttons">
+              <button type="submit">Confirm</button>
+              <button type="button" @click="((isOpen = false), (errorMessage = ''))">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </teleport>
   </main>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { useSettingsStore, useAuthStore } from '@/stores/auth'
+import { ref, onMounted, computed } from 'vue'
+import mqtt from 'mqtt'
 
+const settings = useSettingsStore()
+const auth = useAuthStore()
+const isOpen = ref(false)
+const pinInput = ref('')
+const errorMessage = ref('')
+
+function confirm() {
+  if (pinInput.value === auth.pin) {
+    settings.changeState()
+    isOpen.value = false
+    pinInput.value = ''
+  } else {
+    errorMessage.value = 'Incorrect pin'
+    pinInput.value = ''
+  }
+}
+
+// Live sensor data from Wio Terminal
+const sensorData = ref({
+  loudness: '--',
+  motion: '--',
+  temperature: '--',
+  humidity: '--',
+})
+
+const mqttStatus = ref('Connecting...')
+let client = null
+
+onMounted(() => {
+  // WebSockets port 8000 — browsers can't use TCP port 1883
+  client = mqtt.connect('ws://broker.hivemq.com:8000/mqtt')
+
+  client.on('connect', () => {
+    mqttStatus.value = 'Connected'
+    client.subscribe('home/wio/sensors')
+  })
+
+  client.on('message', (topic, message) => {
+    try {
+      const data = JSON.parse(message.toString())
+      sensorData.value = {
+        loudness: data.loudness,
+        motion: data.motion === 1 ? 'Detected' : 'Clear',
+        temperature: data.temperature.toFixed(1),
+        humidity: data.humidity.toFixed(1),
+      }
+    } catch (error) {
+      console.error('Bad MQTT message:', error)
+    }
+  })
+
+  client.on('error', (err) => {
+    mqttStatus.value = 'Error: ' + err.message
+  })
+
+  client.on('offline', () => {
+    mqttStatus.value = 'Disconnected'
+  })
+})
 const isArmed = ref(true)
+const flame = ref(0)
 
 const sensors = ref([
   { id: 'motion', name: 'Motion detector', enabled: true },
@@ -116,12 +210,6 @@ function changeState() {
   isArmed.value = !isArmed.value
 }
 
-const temperature = ref(0)
-const humidity = ref(0)
-const motion = ref(0)
-const flame = ref(0)
-const sound = ref(0)
-
 const isSensorEnabled = (id) => 
   sensors.value.find(s => s.id === id)?.enabled
 
@@ -131,23 +219,23 @@ const isAlarmTriggered = computed(() => {
   const alarms = []
 
   if (isSensorEnabled('temp and hum')){
-    if (temperature.value > 40)
+    if (sensorData.value.temperature > 40)
       alarms.push('heat')
 
-    if (temperature.value < 10)
+    if (sensorData.value.temperature < 10)
       alarms.push('cold')
 
-    if (humidity.value > 60)
+    if (sensorData.value.humidity > 60)
       alarms.push('wet')
 
-    if (humidity.value < 10)
+    if (sensorData.value.humidity < 10)
       alarms.push('dry')
   }
 
-  if (isSensorEnabled('motion') && motion.value > 0)
+  if (isSensorEnabled('motion') && sensorData.value.motion == 1)
     alarms.push('motion')
 
-  if (isSensorEnabled('sound') && sound.value > 800)
+  if (isSensorEnabled('sound') && sensorData.value.loudness > 800)
     alarms.push('sound')
 
   if (isSensorEnabled('flame') && flame.value > 0)
@@ -156,15 +244,11 @@ const isAlarmTriggered = computed(() => {
   return alarms
 })
 
-// placeholder for actual input data, only used to simulate
+// placeholder for missing flame input data, only used to simulate
 // currently working on 5 sec intervals
 onMounted(() => {
   setInterval(() => {
-    temperature.value = Math.floor(Math.random() * 100)
-    humidity.value = Math.floor(Math.random() * 101)
-    motion.value = Math.floor(Math.random() * 2)
     flame.value = Math.floor(Math.random() * 2)
-    sound.value = Math.floor(Math.random() * 1024) 
   }, 5000)
 })
 
@@ -269,7 +353,7 @@ onMounted(() => {
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   padding: 15px;
   border-radius: 8px;
-  width: 60%;
+  width: 40%;
   margin-bottom: 15px;
 }
 
@@ -300,7 +384,7 @@ onMounted(() => {
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   padding: 15px;
   border-radius: 8px;
-  width: 60%;
+  width: 40%;
   margin-top: 15px;
 }
 
@@ -378,5 +462,80 @@ onMounted(() => {
 .activity h3 {
   margin-bottom: 10px;
   color: #333;
+}
+
+.activity-log {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  color: #333;
+  font-weight: 370;
+  border-bottom: 0.5px solid #a8a3a3;
+}
+
+/* Pop up for arming/disarming */
+.modal-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal {
+  position: relative;
+  background-color: #eeeeee;
+  padding: 50px 100px;
+  border-radius: 8px;
+  box-shadow: 0px 5px 15px 1px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal input {
+  height: 48px;
+  padding-inline: 14px;
+  border: none;
+  border-radius: 15px;
+  width: 100%;
+  outline: none;
+  cursor: text;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+.modal button[type='submit'] {
+  background: #054650;
+  color: white;
+  padding: 10px 30px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.modal button[type='button'] {
+  background: #ccc;
+  color: #333;
+  padding: 10px 30px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.error-message {
+  color: #ff7f50;
+  font-size: 14px;
+  text-align: center;
 }
 </style>
