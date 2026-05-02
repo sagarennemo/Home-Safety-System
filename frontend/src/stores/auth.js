@@ -17,25 +17,48 @@ export const useSettingsStore = defineStore(
   () => {
     const isArmed = ref(true)
     const sensors = ref([
-      { name: 'Motion detector', enabled: true },
-      { name: 'Loudness sensor', enabled: true },
-      { name: 'Flame sensor', enabled: true },
-      { name: 'Sound sensor', enabled: true },
-      { name: 'Temperature and Humidity sensor', enabled: true },
+      { id: 'motion', name: 'Motion detector', enabled: true },
+      { id: 'flame', name: 'Flame sensor', enabled: true },
+      { id: 'sound', name: 'Sound sensor', enabled: true },
+      { id: 'temp and hum', name: 'Temperature and Humidity sensor', enabled: true },
     ])
+
     const activity = ref([])
+
+    const addActivity = (message) => {
+      activity.value.unshift({
+        message,
+        time: new Date().toLocaleTimeString(),
+      })
+
+      while (activity.value.length > 5) {
+        activity.value.pop()
+        }
+      }
 
     const changeState = () => {
       isArmed.value = !isArmed.value
-      activity.value.unshift({
-        message: isArmed.value ? 'System was armed' : 'System was disarmed',
-        time: new Date().toLocaleTimeString(),
-      })
-      while (activity.value.length > 5) {
-        activity.value.pop()
-      }
+
+      addActivity(isArmed.value ? 'System was armed' : 'System was disarmed')
+      
     }
-    return { isArmed, sensors, changeState, activity }
+
+    const triggerAlarm = (type) => {
+      const messages = {
+        motion: 'Motion detected',
+        flame: 'Flame detected',
+        sound: 'Loud noise detected',
+        heat: 'High temperature detected',
+        cold: 'Low temperature detected',
+        dry: 'Low humidity detected',
+        wet: 'High humidity detected'
+        }
+
+        addActivity(messages[type] || 'Unknown alert')
+}
+    return { isArmed, sensors, changeState, activity, triggerAlarm }
   },
+
   { persist: true },
+
 )

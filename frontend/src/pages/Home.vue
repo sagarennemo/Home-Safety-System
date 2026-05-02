@@ -48,7 +48,7 @@
 
     <!--First row of sensors-->
     <div class="sensors-row">
-      <div class="box">
+      <div class="box" :class="{ motion: isAlarmTriggered.includes('motion') }">
         <div class="box-header">
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
@@ -56,33 +56,38 @@
         <p class="sensor-value">{{ sensorData.motion }}</p>
       </div>
 
-      <div class="box">
+      <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
         <div class="box-header">
           <img class="icon" src="/img/lock.svg" />
-          <h3>Loudness</h3>
+          <h3>Sound</h3>
         </div>
         <p class="sensor-value">{{ sensorData.loudness }}</p>
       </div>
 
-      <div class="box">
+
+      <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
-          <h3>Smoke Detector</h3>
+          <h3>Flame Detection</h3>
         </div>
       </div>
     </div>
 
     <!--Second row of sensors-->
     <div class="sensors-row">
-      <div class="box-second">
+      <div class="box" :class="{ 
+        heat: isAlarmTriggered.includes('heat'), 
+        cold: isAlarmTriggered.includes('cold') }">
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
-          <h3>Temperature</h3>
+          <h3>Temperature</h3> 
         </div>
         <p class="sensor-value">{{ sensorData.temperature }} °C</p>
       </div>
 
-      <div class="box-second">
+      <div class="box" :class="{ 
+        dry: isAlarmTriggered.includes('dry'), 
+        wet: isAlarmTriggered.includes('wet') }">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -129,7 +134,7 @@
 
 <script setup>
 import { useSettingsStore, useAuthStore } from '@/stores/auth'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import mqtt from 'mqtt'
 
 const settings = useSettingsStore()
@@ -191,6 +196,70 @@ onMounted(() => {
     mqttStatus.value = 'Disconnected'
   })
 })
+
+const flame = ref(0)
+
+function changeState() {
+  isArmed.value = !isArmed.value
+}
+
+const isSensorEnabled = (id) =>
+  settings.sensors.find(s => s.id === id)?.enabled
+
+const isAlarmTriggered = computed(() => {
+  if (!settings.isArmed) return []
+
+  const alarms = []
+
+  if (isSensorEnabled('temp and hum')){
+    if (sensorData.value.temperature > 40)
+      alarms.push('heat')
+
+    if (sensorData.value.temperature < 10)
+      alarms.push('cold')
+
+    if (sensorData.value.humidity > 60)
+      alarms.push('wet')
+
+    if (sensorData.value.humidity < 10)
+      alarms.push('dry')
+  }
+
+  if (isSensorEnabled('motion') && sensorData.value.motion == 1)
+    alarms.push('motion')
+
+  if (isSensorEnabled('sound') && sensorData.value.loudness > 800)
+    alarms.push('sound')
+
+  if (isSensorEnabled('flame') && flame.value > 0)
+    alarms.push('flame')
+
+  return alarms
+})
+
+// placeholder for missing flame input data, only used to simulate
+// currently working on 5 sec intervals
+onMounted(() => {
+  setInterval(() => {
+    flame.value = Math.floor(Math.random() * 20)
+  }, 1000)
+})
+
+const previousAlarms = ref([])
+
+watch(isAlarmTriggered, (newAlarms) => {
+    const added = newAlarms.filter(trigger => !previousAlarms.value.includes(trigger))
+
+    added.forEach((type) => {
+      settings.triggerAlarm(type)
+    })
+
+    previousAlarms.value = [...newAlarms]
+  },
+
+  { deep: true }
+)
+
 </script>
 
 <style>
@@ -198,10 +267,17 @@ onMounted(() => {
 .home {
   font-family: 'Roboto', sans-serif;
 }
+
+:root{
+  --box-temp: #eeeeee;
+  --box-hum: #eeeeee;
+  --box-motion: #eeeeee;
+  --box-flame: #eeeeee;
+}
+
 </style>
 <style scoped>
 /*LAYOUT*/
-
 .home {
   color: #484654;
   width: 100%;
@@ -337,10 +413,39 @@ onMounted(() => {
 .box,
 .box-second {
   flex: 1;
-  background: #eeeeee;
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   padding: 15px;
   border-radius: 10px;
+  align-content: center;
+  background: #eeeeee
+}
+
+.heat {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
+.cold {
+  background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
+}
+
+.dry {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
+.wet {
+  background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
+}
+
+.motion {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
+.flame {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
+.sound {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
 .box-header {
