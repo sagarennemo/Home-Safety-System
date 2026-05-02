@@ -196,25 +196,18 @@ onMounted(() => {
     mqttStatus.value = 'Disconnected'
   })
 })
-const isArmed = ref(true)
-const flame = ref(0)
 
-const sensors = ref([
-  { id: 'motion', name: 'Motion detector', enabled: true },
-  { id: 'flame', name: 'Flame sensor', enabled: true },
-  { id: 'sound', name: 'Sound sensor', enabled: true },
-  { id: 'temp and hum', name: 'Temperature and Humidity sensor', enabled: true },
-])
+const flame = ref(0)
 
 function changeState() {
   isArmed.value = !isArmed.value
 }
 
-const isSensorEnabled = (id) => 
-  sensors.value.find(s => s.id === id)?.enabled
+const isSensorEnabled = (id) =>
+  settings.sensors.find(s => s.id === id)?.enabled
 
 const isAlarmTriggered = computed(() => {
-  if (!isArmed.value) return []
+  if (!settings.isArmed) return []
 
   const alarms = []
 
@@ -248,7 +241,7 @@ const isAlarmTriggered = computed(() => {
 // currently working on 5 sec intervals
 onMounted(() => {
   setInterval(() => {
-    flame.value = Math.floor(Math.random() * 2)
+    flame.value = Math.floor(Math.random() * 100)
   }, 5000)
 })
 
