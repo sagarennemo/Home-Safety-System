@@ -3,6 +3,7 @@ image: python:3.11
 stages:
   - arduino
   - frontend
+  - test
 
 variables:
   GIT_STRATEGY: clone
@@ -47,3 +48,11 @@ build-application:
 
   script:
     - npm run build
+
+test-application:
+  image: node:20
+  stage: test
+  script:
+    - cd frontend
+    - npm ci
+    - npm run test:unit
