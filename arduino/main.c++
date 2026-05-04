@@ -29,8 +29,8 @@ DHT dht(DHTPIN, DHTTYPE);
 
 
 //WiFi
-const char* ssid = "Zaria";// here you must add your own hotspot name and password in the line below
-const char* password = "Angelica";
+const char* ssid = "Milica";// here you must add your own hotspot name and password in the line below
+const char* password = "micka2004";
 
 
 // MQTT over WebSockets
@@ -166,15 +166,10 @@ void loop() {
 
   tft.setCursor (20, 170);
   tft.print("Flame: ");
-  tft.print(flame == HIGH ? "YES" : "NO");
+  tft.print(flame);
 
   
   // Alarm logic
-  if (temperature > 40 || temperature < 10) {
-    currentState = WARNING;
-  } else {
-    currentState = NORMAL;
-  }
 
   if (currentState == WARNING) {
     digitalWrite(redLedPin, HIGH);
@@ -188,7 +183,7 @@ void loop() {
   }
 
 
-  if ((motion == HIGH) || (loudness >= 900) || (flame == 1)) {
+  if ((motion == HIGH) || (loudness >= 900) || (flame == 1) || (temperature > 40 || temperature < 10)) {
     playTone(speakerPin, 2500, 50);
     playTone(speakerPin, 1000, 50);
   } else if (loudness >= 200) {
