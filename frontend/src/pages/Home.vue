@@ -48,7 +48,7 @@
 
     <!--First row of sensors-->
     <div class="sensors-row">
-      <div class="box" :class="{ red: isAlarmTriggered.includes('motion') }">
+      <div class="box" :class="{ motion: isAlarmTriggered.includes('motion') }">
         <div class="box-header">
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
@@ -56,7 +56,7 @@
         <p class="sensor-value">{{ sensorData.motion }}</p>
       </div>
 
-      <div class="box" :class="{ red: isAlarmTriggered.includes('sound') }">
+      <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
         <div class="box-header">
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
@@ -65,7 +65,7 @@
       </div>
 
 
-      <div class="box" :class="{ red: isAlarmTriggered.includes('flame') }">
+      <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
@@ -77,8 +77,8 @@
     <!--Second row of sensors-->
     <div class="sensors-row">
       <div class="box" :class="{ 
-        red: isAlarmTriggered.includes('red'), 
-        blue: isAlarmTriggered.includes('blue') }">
+        heat: isAlarmTriggered.includes('heat'), 
+        cold: isAlarmTriggered.includes('cold') }">
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3> 
@@ -87,8 +87,8 @@
       </div>
 
       <div class="box" :class="{ 
-        red: isAlarmTriggered.includes('red'), 
-        blue: isAlarmTriggered.includes('blue') }">
+        dry: isAlarmTriggered.includes('dry'), 
+        wet: isAlarmTriggered.includes('cold') }">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -215,26 +215,26 @@ const isAlarmTriggered = computed(() => {
 
   if (isSensorEnabled('temp and hum')){
     if (sensorData.value.temperature > 40)
-      alarms.push('red')
+      alarms.push('heat')
 
     if (sensorData.value.temperature < 10)
-      alarms.push('blue')
+      alarms.push('cold')
 
     if (sensorData.value.humidity > 60)
-      alarms.push('blue')
+      alarms.push('wet')
 
     if (sensorData.value.humidity < 10)
-      alarms.push('red')
+      alarms.push('dry')
   }
 
   if (isSensorEnabled('motion') && sensorData.value.motion == 'Detected')
-    alarms.push('red')
+    alarms.push('motion')
 
   if (isSensorEnabled('sound') && sensorData.value.loudness > 150)
-    alarms.push('red')
+    alarms.push('sound')
 
   if (isSensorEnabled('flame') && sensorData.value.flame == 'Detected')
-    alarms.push('red')
+    alarms.push('flame')
 
   return alarms
 })
@@ -422,12 +422,28 @@ watch(isAlarmTriggered, (newAlarms) => {
   background: #eeeeee
 }
 
-.red {
+.heat {
   background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
-.blue {
+.cold {
   background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
+}
+
+.wet {
+  background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
+}
+
+.dry {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
+.motion {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
+}
+
+.flame {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
 .sound {
