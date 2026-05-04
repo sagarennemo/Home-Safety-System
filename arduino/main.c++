@@ -16,7 +16,7 @@ int loudness;
 int speakerPin = D6;
 int loudnessPin = A0;
 int motionPin = D5;
-int flamePin = D8;
+int flamePin = D3;
 int redLedPin = D7;
 
 enum SystemState { NORMAL, WARNING };
@@ -29,8 +29,8 @@ DHT dht(DHTPIN, DHTTYPE);
 
 
 //WiFi
-const char* ssid = "Milica";// here you must add your own hotspot name and password in the line below
-const char* password = "micka2004";
+const char* ssid = "Zaria";// here you must add your own hotspot name and password in the line below
+const char* password = "Angelica";
 
 
 // MQTT over WebSockets
@@ -137,6 +137,7 @@ void loop() {
   // Sensor reading logic
   loudness = analogRead(loudnessPin);
   int motion = digitalRead(motionPin);
+  int flame = digitalRead(flamePin);
   float humidity = dht.readHumidity();
   float temperature = dht.readTemperature();
 
@@ -163,6 +164,10 @@ void loop() {
   tft.print(humidity);
   tft.print(" %");
 
+  tft.setCursor (20, 170);
+  tft.print("Flame: ");
+  tft.print(flame == HIGH ? "YES" : "NO");
+
   
   // Alarm logic
   if (temperature > 40 || temperature < 10) {
@@ -182,7 +187,8 @@ void loop() {
     analogWrite(WIO_BUZZER, 0);
   }
 
-  if ((motion == HIGH) || (loudness >= 900)) {
+
+  if ((motion == HIGH) || (loudness >= 900) || (flame == 1)) {
     playTone(speakerPin, 2500, 50);
     playTone(speakerPin, 1000, 50);
   } else if (loudness >= 200) {
@@ -199,6 +205,7 @@ void loop() {
   payload += "\"motion\":" + String(motion) + ",";
   payload += "\"temperature\":" + String(temperature) + ",";
   payload += "\"humidity\":" + String(humidity);
+  payload += "\"flame\":" + String(flame);
   payload += "}";
 
 
