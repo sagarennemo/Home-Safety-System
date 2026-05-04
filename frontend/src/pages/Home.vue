@@ -239,14 +239,6 @@ const isAlarmTriggered = computed(() => {
   return alarms
 })
 
-// placeholder for missing flame input data, only used to simulate
-// currently working on 5 sec intervals
-onMounted(() => {
-  setInterval(() => {
-    flame.value = Math.floor(Math.random() * 20)
-  }, 1000)
-})
-
 const previousAlarms = ref([])
 
 watch(isAlarmTriggered, (newAlarms) => {
