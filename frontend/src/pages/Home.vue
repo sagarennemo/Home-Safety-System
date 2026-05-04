@@ -48,7 +48,7 @@
 
     <!--First row of sensors-->
     <div class="sensors-row">
-      <div class="box" :class="{ motion: isAlarmTriggered.includes('motion') }">
+      <div class="box" :class="{ red: isAlarmTriggered.includes('motion') }">
         <div class="box-header">
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
@@ -56,7 +56,7 @@
         <p class="sensor-value">{{ sensorData.motion }}</p>
       </div>
 
-      <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
+      <div class="box" :class="{ red: isAlarmTriggered.includes('sound') }">
         <div class="box-header">
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
@@ -65,19 +65,20 @@
       </div>
 
 
-      <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
+      <div class="box" :class="{ red: isAlarmTriggered.includes('flame') }">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.flame }}</p>
       </div>
     </div>
 
     <!--Second row of sensors-->
     <div class="sensors-row">
       <div class="box" :class="{ 
-        heat: isAlarmTriggered.includes('heat'), 
-        cold: isAlarmTriggered.includes('cold') }">
+        red: isAlarmTriggered.includes('red'), 
+        blue: isAlarmTriggered.includes('blue') }">
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3> 
@@ -86,8 +87,8 @@
       </div>
 
       <div class="box" :class="{ 
-        dry: isAlarmTriggered.includes('dry'), 
-        wet: isAlarmTriggered.includes('wet') }">
+        red: isAlarmTriggered.includes('red'), 
+        blue: isAlarmTriggered.includes('blue') }">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -160,6 +161,7 @@ const sensorData = ref({
   motion: '--',
   temperature: '--',
   humidity: '--',
+  flame: '--',
 })
 
 const mqttStatus = ref('Connecting...')
@@ -182,6 +184,7 @@ onMounted(() => {
         motion: data.motion === 1 ? 'Detected' : 'Clear',
         temperature: data.temperature.toFixed(1),
         humidity: data.humidity.toFixed(1),
+        flame: data.flame === 1 ? 'Detected' : 'Clear'
       }
     } catch (error) {
       console.error('Bad MQTT message:', error)
@@ -197,7 +200,6 @@ onMounted(() => {
   })
 })
 
-const flame = ref(0)
 
 function changeState() {
   isArmed.value = !isArmed.value
@@ -213,26 +215,26 @@ const isAlarmTriggered = computed(() => {
 
   if (isSensorEnabled('temp and hum')){
     if (sensorData.value.temperature > 40)
-      alarms.push('heat')
+      alarms.push('red')
 
     if (sensorData.value.temperature < 10)
-      alarms.push('cold')
+      alarms.push('blue')
 
     if (sensorData.value.humidity > 60)
-      alarms.push('wet')
+      alarms.push('blue')
 
     if (sensorData.value.humidity < 10)
-      alarms.push('dry')
+      alarms.push('red')
   }
 
-  if (isSensorEnabled('motion') && sensorData.value.motion == 1)
-    alarms.push('motion')
+  if (isSensorEnabled('motion') && sensorData.value.motion == 'Detected')
+    alarms.push('red')
 
-  if (isSensorEnabled('sound') && sensorData.value.loudness > 800)
-    alarms.push('sound')
+  if (isSensorEnabled('sound') && sensorData.value.loudness > 150)
+    alarms.push('red')
 
-  if (isSensorEnabled('flame') && flame.value > 0)
-    alarms.push('flame')
+  if (isSensorEnabled('flame') && sensorData.value.flame == 'Detected')
+    alarms.push('red')
 
   return alarms
 })
@@ -420,28 +422,12 @@ watch(isAlarmTriggered, (newAlarms) => {
   background: #eeeeee
 }
 
-.heat {
+.red {
   background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
-.cold {
+.blue {
   background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
-}
-
-.dry {
-  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
-}
-
-.wet {
-  background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
-}
-
-.motion {
-  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
-}
-
-.flame {
-  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
 .sound {
