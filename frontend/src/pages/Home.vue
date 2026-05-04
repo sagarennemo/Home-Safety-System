@@ -70,6 +70,7 @@
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
         </div>
+        <p class="sensor-value">{{ sensorData.flame }}</p>
       </div>
     </div>
 
@@ -87,7 +88,7 @@
 
       <div class="box" :class="{ 
         dry: isAlarmTriggered.includes('dry'), 
-        wet: isAlarmTriggered.includes('wet') }">
+        wet: isAlarmTriggered.includes('cold') }">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -160,6 +161,7 @@ const sensorData = ref({
   motion: '--',
   temperature: '--',
   humidity: '--',
+  flame: '--',
 })
 
 const mqttStatus = ref('Connecting...')
@@ -182,6 +184,7 @@ onMounted(() => {
         motion: data.motion === 1 ? 'Detected' : 'Clear',
         temperature: data.temperature.toFixed(1),
         humidity: data.humidity.toFixed(1),
+        flame: data.flame === 1 ? 'Detected' : 'Clear'
       }
     } catch (error) {
       console.error('Bad MQTT message:', error)
@@ -197,7 +200,6 @@ onMounted(() => {
   })
 })
 
-const flame = ref(0)
 
 function changeState() {
   isArmed.value = !isArmed.value
@@ -225,24 +227,16 @@ const isAlarmTriggered = computed(() => {
       alarms.push('dry')
   }
 
-  if (isSensorEnabled('motion') && sensorData.value.motion == 1)
+  if (isSensorEnabled('motion') && sensorData.value.motion == 'Detected')
     alarms.push('motion')
 
-  if (isSensorEnabled('sound') && sensorData.value.loudness > 800)
+  if (isSensorEnabled('sound') && sensorData.value.loudness > 150)
     alarms.push('sound')
 
-  if (isSensorEnabled('flame') && flame.value > 0)
+  if (isSensorEnabled('flame') && sensorData.value.flame == 'Detected')
     alarms.push('flame')
 
   return alarms
-})
-
-// placeholder for missing flame input data, only used to simulate
-// currently working on 5 sec intervals
-onMounted(() => {
-  setInterval(() => {
-    flame.value = Math.floor(Math.random() * 20)
-  }, 1000)
 })
 
 const previousAlarms = ref([])
@@ -428,12 +422,12 @@ watch(isAlarmTriggered, (newAlarms) => {
   background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
 }
 
-.dry {
-  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
-}
-
 .wet {
   background: linear-gradient(to right, #9ad8ee, #55c4e6, #3ab1ec), #eeeeee;
+}
+
+.dry {
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50), #eeeeee;
 }
 
 .motion {
