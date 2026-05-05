@@ -35,13 +35,36 @@
       <div class="box2" >
         <h2>Sound</h2>
         <h3 style="padding-bottom:40px">Max: 
-            <input v-model="temporary.maxNoise" type="number" /> av
+            <input v-model="temporary.maxNoise" type="number" /> av 
+            <button @click="info = true">
+                <img class="info-btn" src="/img/info.png" />
+            </button>
         </h3>
       </div>
     </div>
     <button class="confirm-btn" @click="isOpen = true">
         <h3>Confirm</h3>
     </button>
+    <!--info popup-->
+    <teleport to="body">
+        <div class="modal-bg" v-if="info">
+            <div class="modal">
+                <h3>AV info</h3>
+                <h4 style="font-weight:normal">AV is an abbreviation for analog value, which is a way to measure sound waves. 
+                    To know how high you should set this value, inspect your surroundings.
+                    The default setting of 150 av is equivalent to a crowded talking environment.
+                    If you live in an urban area or close to construction, it is recommended to set it higher.
+                    If you live in a more rural, quiet area, it is recommended to set it lower.
+                    A tip is to try it yourself using different values and sound environments.
+                </h4>
+                <div class="modal-divs">
+                    <div type="div" @click="(info = false)">Exit</div>
+                </div>
+            </div>
+        </div>
+    </teleport>
+
+    <!--password popup-->
     <teleport to="body">
       <div class="modal-bg" v-if="isOpen">
         <div class="modal">
@@ -57,7 +80,6 @@
               inputmode="numeric"
               required
             />
-            <p></p>
             <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
             <div class="modal-divs">
               <div type="submit">Confirm</div>
@@ -80,6 +102,7 @@ const auth = useAuthStore()
 const isOpen = ref(false)
 const pinInput = ref('')
 const errorMessage = ref('')
+const info = ref(false)
 
 const temporary = reactive({
   maxTemp: settings.maxTemp,
@@ -178,6 +201,11 @@ function confirm() {
   justify-content: center;
 }
 
+.info-btn {
+    height: 15px;
+    width: 15px;
+}
+
 .confirm-btn {
   background: #484654;
   color: white;
@@ -202,15 +230,14 @@ function confirm() {
 }
 
 .modal {
-  position: relative;
   background-color: #eeeeee;
-  padding: 50px 100px;
+  padding: 25px 50px;
   border-radius: 8px;
   box-shadow: 0px 5px 15px 1px rgba(0, 0, 0, 0.5);
-  display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 10px;
+  width: 300px;
+  text-align: center;
 }
 
 .modal input {
