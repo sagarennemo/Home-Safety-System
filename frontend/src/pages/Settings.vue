@@ -1,50 +1,43 @@
 <template>
-    <main class="home">
-        <!--Top Nav Bar-->
-        <nav class="topnav">
-            <router-link to="/home">
-                <img class="settings" src="/img/home.svg" alt="Home icon" />
-            </router-link>
-            <img class="logo" src="/img/HomeSafetyLogo.svg" alt="Home Safety System Logo" />
-        </nav>
+  <main class="home">
+    <nav class="topnav">
+      <router-link to="/home">
+        <img class="settings" src="/img/home.svg" />
+      </router-link>
+      <img class="logo" src="/img/HomeSafetyLogo.svg" />
+    </nav>
 
-        <div class="setting-box">
-            <h2 class="setting-header">Settings</h2>
-        </div>
+    <div class="setting-box">
+      <h2>Settings</h2>
+    </div>
 
-        <div class="box1">
-            <div class="box2">
-                <div class="box-header">
-                    <h3>Temperature</h3>
-                </div>
-            </div>
-        
+    <div class="box1">
+      <div class="box2">
+        <h3>Temperature</h3>
+        <h4>Max: {{ settings.maxTemp }} °C</h4>
+        <h4>Min: {{ settings.minTemp }} °C</h4>
+      </div>
 
-            <div class="box2">
-                <div class="box-header">
-                    <h3>Humidity</h3>
-                </div>
-            </div>
+      <div class="box2">
+        <h3>Humidity</h3>
+        <h4>Max: {{ settings.maxHum }} %</h4>
+        <h4>Min: {{ settings.minHum }} %</h4>
+      </div>
 
-            <div class="box2">
-                <div class="box-header">
-                    <h3>Sound</h3>
-                </div>
-            </div>
-        </div>
-
-        
-
-    </main>
+      <div class="box2">
+        <h3>Sound</h3>
+        <h4>Max: {{ settings.maxNoise }} av</h4>
+      </div>
+    </div>
+  </main>
 </template>
 
-<script>
-import { useSettingsStore, useAuthStore } from '@/stores/auth';
-import { ref, onMounted, computed, watch } from 'vue';
-import mqtt from 'mqtt';
+<script setup>
+import { useSettingsStore } from '@/stores/settings'
 
+const settings = useSettingsStore()
 
-
+console.log(settings.maxTemp)
 </script>
 
 <style>
@@ -94,17 +87,8 @@ import mqtt from 'mqtt';
 .setting-box {
   width: 100%;
   max-width: 900px;
-  background: #eeeeee;
-  box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
-  padding: 20px;
-  border-radius: 10px;
-  margin-top: 15px;
-}
-
-.setting-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  background: #ffffff;
+  margin-top: 5px;
 }
 
 .box1 {
@@ -120,7 +104,6 @@ import mqtt from 'mqtt';
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   padding: 15px;
   border-radius: 10px;
-  align-content: center;
   background: #eeeeee
 }
 

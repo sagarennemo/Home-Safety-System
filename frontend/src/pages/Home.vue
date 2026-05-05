@@ -137,7 +137,8 @@
 </template>
 
 <script setup>
-import { useSettingsStore, useAuthStore } from '@/stores/auth';
+import { useSettingsStore } from '@/stores/settings'
+import { useAuthStore } from '@/stores/auth'
 import { ref, onMounted, computed, watch } from 'vue';
 import mqtt from 'mqtt';
 
@@ -217,23 +218,23 @@ const isAlarmTriggered = computed(() => {
   const alarms = []
 
   if (isSensorEnabled('temp and hum')){
-    if (sensorData.value.temperature > 40)
+    if (sensorData.value.temperature > settings.maxTemp)
       alarms.push('heat')
 
-    if (sensorData.value.temperature < 10)
+    if (sensorData.value.temperature < settings.minTemp)
       alarms.push('cold')
 
-    if (sensorData.value.humidity > 60)
+    if (sensorData.value.humidity > settings.maxHum)
       alarms.push('wet')
 
-    if (sensorData.value.humidity < 10)
+    if (sensorData.value.humidity < settings.minHum)
       alarms.push('dry')
   }
 
   if (isSensorEnabled('motion') && sensorData.value.motion == 'Detected')
     alarms.push('motion')
 
-  if (isSensorEnabled('sound') && sensorData.value.loudness > 150)
+  if (isSensorEnabled('sound') && sensorData.value.loudness > settings.maxNoise)
     alarms.push('sound')
 
   if (isSensorEnabled('flame') && sensorData.value.flame == 'Detected')
