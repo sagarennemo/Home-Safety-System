@@ -19,7 +19,7 @@ int motionPin = D5;
 int flamePin = D3;
 int redLedPin = D7;
 
-enum SystemState { NORMAL, WARNING };
+enum SystemState { NORMAL, WARNING, ALARM };
 SystemState currentState = NORMAL;
 
 //Temp&Hum SetUp
@@ -168,44 +168,24 @@ void loop() {
   tft.print("Flame: ");
   tft.print(flame);
 
-  // Warning logic
-  if (temperature > 40 || temperature < 10 || humidity > 60 || humidity < 10) {
+  
+  // Alarm logic
+
+  if ((flame == 1) || (motion == HIGH) || (loudness >= 900) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
+    currentState = ALARM;
+  } else if ((temperature > 40 || temperature < 10 || humidity > 60 || humidity < 10) || (loudness >= 120)) {
     currentState = WARNING;
   } else {
     currentState = NORMAL;
   }
+
   
-  // Alarm logic
-
-  if (currentState == WARNING) {
-    digitalWrite(redLedPin, HIGH);
-    analogWrite(WIO_BUZZER, 128);
-    delay(50);
-    analogWrite(WIO_BUZZER, 0);
-    digitalWrite(redLedPin, LOW);
-  } else {
-    digitalWrite(redLedPin, LOW);
-    analogWrite(WIO_BUZZER, 0);
-  }
-
-
-  if ((motion == HIGH) || (loudness >= 900) || (flame == 1) || (temperature > 40 || temperature < 10) || (humidity > 60 || humidity < 10)) {
-    playTone(speakerPin, 2500, 50);
-    playTone(speakerPin, 1000, 50);
-  } else if (loudness >= 200) {
-    analogWrite(WIO_BUZZER, 128);
-    analogWrite(WIO_BUZZER, 0);
-  } else {
-    digitalWrite(speakerPin, LOW);
-    analogWrite(WIO_BUZZER, 0);
-  }
-
   // JSON
   String payload = "{";
   payload += "\"loudness\":" + String(loudness) + ",";
   payload += "\"motion\":" + String(motion) + ",";
   payload += "\"temperature\":" + String(temperature) + ",";
-  payload += "\"humidity\":" + String(humidity) + ",";
+  payload += "\"humidity\":" + String(humidity);
   payload += "\"flame\":" + String(flame);
   payload += "}";
 
