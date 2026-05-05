@@ -171,7 +171,7 @@ void loop() {
   
   // Alarm logic
 
-  if ((flame == 1) || (motion == HIGH) || (loudness >= 900) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
+  if ((flame == 1) || (motion == HIGH) || (loudness >= 200) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
     currentState = ALARM;
   } else if ((temperature > 40 || temperature < 10 || humidity > 60 || humidity < 10) || (loudness >= 120)) {
     currentState = WARNING;
@@ -201,7 +201,7 @@ void loop() {
   payload += "\"loudness\":" + String(loudness) + ",";
   payload += "\"motion\":" + String(motion) + ",";
   payload += "\"temperature\":" + String(temperature) + ",";
-  payload += "\"humidity\":" + String(humidity);
+  payload += "\"humidity\":" + String(humidity + ",");
   payload += "\"flame\":" + String(flame);
   payload += "}";
 
