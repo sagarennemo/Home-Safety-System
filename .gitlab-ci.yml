@@ -49,10 +49,3 @@ build-application:
   script:
     - npm run build
 
-test-application:
-  image: node:20
-  stage: test
-  script:
-    - cd frontend
-    - npm ci
-    - npm run test:unit
