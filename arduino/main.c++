@@ -169,7 +169,7 @@ void loop() {
   tft.print(flame);
 
   
-  // Alarm logic
+  // System State Determination
 
   if ((flame == 1) || (motion == HIGH) || (loudness >= 200) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
     currentState = ALARM;
