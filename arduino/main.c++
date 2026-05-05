@@ -201,7 +201,7 @@ void loop() {
   payload += "\"loudness\":" + String(loudness) + ",";
   payload += "\"motion\":" + String(motion) + ",";
   payload += "\"temperature\":" + String(temperature) + ",";
-  payload += "\"humidity\":" + String(humidity + ",");
+  payload += "\"humidity\":" + String(humidity) + ",";
   payload += "\"flame\":" + String(flame);
   payload += "}";
 
