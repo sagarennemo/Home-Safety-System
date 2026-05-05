@@ -179,6 +179,22 @@ void loop() {
     currentState = NORMAL;
   }
 
+  // Respond to state
+  if (currentState == ALARM) {
+    digitalWrite(redLedPin, HIGH);
+    playTone(speakerPin, 2500, 50);
+    playTone(speakerPin, 1000, 50);
+  } else if (currentState == WARNING) {
+    digitalWrite(redLedPin, HIGH);
+    analogWrite(WIO_BUZZER, 128);
+    delay(50);
+    analogWrite(WIO_BUZZER, 0);
+    digitalWrite(redLedPin, LOW);
+  } else {
+    digitalWrite(redLedPin, LOW);
+    analogWrite(WIO_BUZZER, 0);
+    digitalWrite(speakerPin, LOW);
+  }
   
   // JSON
   String payload = "{";
