@@ -12,32 +12,101 @@
     </div>
 
     <div class="box1">
-      <div class="box2">
-        <h3>Temperature</h3>
-        <h4>Max: {{ settings.maxTemp }} °C</h4>
-        <h4>Min: {{ settings.minTemp }} °C</h4>
+      <div class="box2" >
+        <h2>Temperature</h2>
+        <h3> Max:
+            <input v-model="temporary.maxTemp" type="number" />°C
+        </h3>
+        <h3 >Min: 
+            <input v-model="temporary.minTemp" type="number" /> °C
+        </h3>
       </div>
 
-      <div class="box2">
-        <h3>Humidity</h3>
-        <h4>Max: {{ settings.maxHum }} %</h4>
-        <h4>Min: {{ settings.minHum }} %</h4>
+      <div class="box2" >
+        <h2>Humidity</h2>
+        <h3>Max:
+            <input v-model="temporary.maxHum" type="number" /> %
+        </h3>
+        <h3>Min:
+            <input v-model="temporary.minHum" type="number" /> %
+        </h3>
       </div>
 
-      <div class="box2">
-        <h3>Sound</h3>
-        <h4>Max: {{ settings.maxNoise }} av</h4>
+      <div class="box2" >
+        <h2>Sound</h2>
+        <h3 style="padding-bottom:40px">Max: 
+            <input v-model="temporary.maxNoise" type="number" /> av
+        </h3>
       </div>
     </div>
+    <button class="confirm-btn" @click="isOpen = true">
+        <h3>Confirm</h3>
+    </button>
+    <teleport to="body">
+      <div class="modal-bg" v-if="isOpen">
+        <div class="modal">
+          <p>Enter pin</p>
+          <form @submit.prevent="confirm">
+            <input
+              id="pin"
+              v-model="pinInput"
+              type="password"
+              class="input-field"
+              placeholder="Enter Your Pin"
+              maxlength="4"
+              inputmode="numeric"
+              required
+            />
+            <p></p>
+            <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+            <div class="modal-divs">
+              <div type="submit">Confirm</div>
+              <div type="div" @click="((isOpen = false), (errorMessage = ''))">Cancel</div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </teleport>
   </main>
 </template>
 
 <script setup>
 import { useSettingsStore } from '@/stores/settings'
+import { useAuthStore } from '@/stores/auth'
+import { ref, reactive } from 'vue'
 
 const settings = useSettingsStore()
+const auth = useAuthStore()
+const isOpen = ref(false)
+const pinInput = ref('')
+const errorMessage = ref('')
 
-console.log(settings.maxTemp)
+const temporary = reactive({
+  maxTemp: settings.maxTemp,
+  minTemp: settings.minTemp,
+  maxHum: settings.maxHum,
+  minHum: settings.minHum,
+  maxNoise: settings.maxNoise
+
+})
+
+function confirm() {
+  if (pinInput.value === auth.pin) {
+
+    settings.maxTemp = temporary.maxTemp
+    settings.minTemp = temporary.minTemp
+    settings.maxHum = temporary.maxHum
+    settings.minHum = temporary.minHum
+    settings.maxNoise = temporary.maxNoise
+
+    isOpen.value = false
+    pinInput.value = ''
+    errorMessage.value = ''
+  } else {
+    errorMessage.value = 'Incorrect pin'
+    pinInput.value = ''
+  }
+}
 </script>
 
 <style>
@@ -86,14 +155,14 @@ console.log(settings.maxTemp)
 
 .setting-box {
   width: 100%;
-  max-width: 900px;
+  max-width: 980px;
   background: #ffffff;
   margin-top: 5px;
 }
 
 .box1 {
   width: 100%;
-  max-width: 940px;
+  max-width: 1000px;
   display: flex;
   gap: 20px;
   margin-top: 20px;
@@ -104,13 +173,86 @@ console.log(settings.maxTemp)
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   padding: 15px;
   border-radius: 10px;
-  background: #eeeeee
+  align-content: center;
+  background: #eeeeee;
+  justify-content: center;
 }
 
-.box-header {
+.confirm-btn {
+  background: #484654;
+  color: white;
+  font-weight: bold;
+  padding: 1px 35px;
+  border: white solid;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 25px;
+}
+
+.modal-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal {
+  position: relative;
+  background-color: #eeeeee;
+  padding: 50px 100px;
+  border-radius: 8px;
+  box-shadow: 0px 5px 15px 1px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 10px;
 }
+
+.modal input {
+  height: 48px;
+  padding-inline: 14px;
+  border: none;
+  border-radius: 15px;
+  width: 100%;
+  outline: none;
+  cursor: text;
+}
+
+.modal-divs {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+.modal div[type='submit'] {
+  background: #054650;
+  color: white;
+  padding: 10px 30px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.modal div[type='div'] {
+  background: #ccc;
+  color: #333;
+  padding: 10px 30px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.error-message {
+  color: #ff7f50;
+  font-size: 14px;
+  text-align: center;
+}
+
 
 </style>

@@ -61,4 +61,6 @@ export const useSettingsStore = defineStore('settings', () => {
     changeState,
     triggerAlarm
   }
-})
+},
+{persist:true}
+)
