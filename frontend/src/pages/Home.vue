@@ -207,7 +207,7 @@ const mqttError = computed(() => {
 })
 
 const STALE_THRESHOLD = 10_000 //becomes stale if there is no message for 10s
-const lastMessage = ref(null) //keeping a timestamp here of the last received message
+const lastMessageAt = ref(null) //keeping a timestamp here of the last received message
 const now = ref(Date.now())
 let timer = null //in order to update "now" every second
 
@@ -258,6 +258,7 @@ onMounted(() => {
         humidity: data.humidity.toFixed(1),
         flame: data.flame === 1 ? 'Detected' : 'Clear',
       }
+      lastMessageAt.value = Date.now()
     } catch (error) {
       console.error('Bad MQTT message:', error)
     }
@@ -270,8 +271,13 @@ onMounted(() => {
   client.on('offline', () => {
     mqttStatus.value = 'Disconnected'
   })
+
+  client.on('reconnect', () => {
+    mqttStatus.value = 'Reconnecting...'
+  })
 })
 
+//Alarm logic----------------------------------------------------------
 function changeState() {
   isArmed.value = !isArmed.value
 }
