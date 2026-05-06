@@ -227,6 +227,14 @@ const sensorError = computed(() => {
   if (missingFields.value.length > 0 && !lastMessageAt.value) {
     return ('Waiting for sensor data...(${missingFields.value.join(', ')})')
   }
+  if (sensorStale.value) {
+    return 'Sensor data has not updated for over ${STALE_THRESHOLD / 1000} seconds.'
+  }
+
+  if (missingFields.value.length > 0) {
+    return ('Missing readings for : ${missingFields.value.join(', ')}.')
+  }
+  return null
 })
 //MQTT setup-----------------------------------------------------------------------
 let client = null
