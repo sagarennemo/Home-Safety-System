@@ -13,6 +13,14 @@
       <h2 id="MyHome-text">My <b>Home</b></h2>
     </header>
 
+    <!--MQTT AND SENSOR ERRORS-->
+    <div v-if="mqttError" class="error-banner error-banner--critical">
+      {{ mqttError }}
+    </div>
+    <div v-if="sensorError" class="error-banner">
+      {{ sensorError }}
+    </div>
+
     <!--Alarm Control Section-->
     <section class="alarm-control">
       <div class="alarm-header">
@@ -97,9 +105,13 @@
         <p class="sensor-value">{{ sensorData.temperature }} °C</p>
       </div>
 
-      <div class="box" :class="{ 
-        dry: isAlarmTriggered.includes('dry'), 
-        wet: isAlarmTriggered.includes('wet') }">
+      <div
+        class="box"
+        :class="{
+          dry: isAlarmTriggered.includes('dry'),
+          wet: isAlarmTriggered.includes('wet'),
+        }"
+      >
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -185,7 +197,7 @@ function confirm() {
     pinInput.value = ''
   }
 }
-// Live sensor data from Wio Terminal
+// Live sensor data from Wio Terminal---------------------------------
 const sensorData = ref({
   loudness: '--',
   motion: '--',
@@ -193,8 +205,45 @@ const sensorData = ref({
   humidity: '--',
   flame: '--',
 })
-
+//MQTT connection check and state--------------------------------------------------------------
 const mqttStatus = ref('Connecting...')
+
+const mqttError = computed(() => {
+  if (mqttStatus.value == 'Connected') return null
+  if (mqttStatus.value == 'Connecting...') return null //cause not an error yet
+  return 'MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.'
+})
+
+const STALE_THRESHOLD = 10_000 //becomes stale if there is no message for 10s
+const lastMessageAt = ref(null) //keeping a timestamp here of the last received message
+const now = ref(Date.now())
+let timer = null //in order to update "now" every second
+
+const sensorStale = computed(() => {
+  if (!lastMessageAt.value) return false
+  return now.value - lastMessageAt.value > STALE_THRESHOLD
+})
+//checks whether the sensor value displayed is --
+const missingFields = computed(() =>
+  Object.keys(sensorData.value).filter((k) => sensorData.value[k] === '--'),
+)
+
+//Sensor error message-----------------------------------------
+const sensorError = computed(() => {
+  if (mqttError.value) return null
+
+  if (missingFields.value.length > 0 && !lastMessageAt.value) {
+    return `Waiting for sensor data... (${missingFields.value.join(', ')})`
+  }
+  if (sensorStale.value) {
+    return `Sensor data has not updated for over ${STALE_THRESHOLD / 1000} seconds.`
+  }
+  if (missingFields.value.length > 0) {
+    return `Missing readings for: ${missingFields.value.join(', ')}.`
+  }
+  return null
+})
+//MQTT setup-----------------------------------------------------------------------
 let client = null
 
 onMounted(() => {
@@ -216,6 +265,7 @@ onMounted(() => {
         humidity: data.humidity.toFixed(1),
         flame: data.flame === 1 ? 'Detected' : 'Clear',
       }
+      lastMessageAt.value = Date.now()
     } catch (error) {
       console.error('Bad MQTT message:', error)
     }
@@ -228,8 +278,13 @@ onMounted(() => {
   client.on('offline', () => {
     mqttStatus.value = 'Disconnected'
   })
+
+  client.on('reconnect', () => {
+    mqttStatus.value = 'Reconnecting...'
+  })
 })
 
+//Alarm logic----------------------------------------------------------
 function changeState() {
   isArmed.value = !isArmed.value
 }
@@ -346,6 +401,22 @@ watch(
   color: #333;
 }
 
+/**ERROR BANNERS FOR MQTT AND SENSORS */
+.error-banner {
+  background-color: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.error-banner--critical {
+  background-color: #f8d7da;
+  color: #842029;
+  border-color: #f5c2c7;
+}
 /*ALARM Section*/
 
 .alarm-control {
