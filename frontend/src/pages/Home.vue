@@ -97,9 +97,13 @@
         <p class="sensor-value">{{ sensorData.temperature }} °C</p>
       </div>
 
-      <div class="box" :class="{ 
-        dry: isAlarmTriggered.includes('dry'), 
-        wet: isAlarmTriggered.includes('wet') }">
+      <div
+        class="box"
+        :class="{
+          dry: isAlarmTriggered.includes('dry'),
+          wet: isAlarmTriggered.includes('wet'),
+        }"
+      >
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -185,7 +189,7 @@ function confirm() {
     pinInput.value = ''
   }
 }
-// Live sensor data from Wio Terminal
+// Live sensor data from Wio Terminal---------------------------------
 const sensorData = ref({
   loudness: '--',
   motion: '--',
@@ -193,8 +197,32 @@ const sensorData = ref({
   humidity: '--',
   flame: '--',
 })
-
+//MQTT connection check and state--------------------------------------------------------------
 const mqttStatus = ref('Connecting...')
+
+const mqttError = computed(() => {
+  if (mqttStatus.value == 'Connected') return null
+  if (mqttStatus.value == 'Connecting...') return null //cause not an error yet
+  return 'MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.'
+})
+
+const STALE_THRESHOLD = 10_000 //becomes stale if there is no message for 10s
+const lastMessage = ref(null) //keeping a timestamp here of the last received message
+const now = ref(Date.now())
+let timer = null //in order to update "now" every second
+
+const sensorStale = computed(() => {
+  if (!lastMessageAt.value) return false
+  return now.value - lastMessageAt.value > STALE_THRESHOLD
+})
+//checks whether the sensor value displayed is --
+const missingFields = computed(() =>
+  Object.keys(sensorData.value).filter((k) => sensorData.value[k] === '--'),
+)
+
+//Sensor error message-----------------------------------------
+
+//MQTT setup-----------------------------------------------------------------------
 let client = null
 
 onMounted(() => {
