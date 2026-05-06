@@ -68,7 +68,7 @@
     <teleport to="body">
       <div class="modal-bg" v-if="isOpen">
         <div class="modal">
-          <p>Enter pin</p>
+          <p>Enter PIN</p>
           <form @submit.prevent="confirm">
             <input
               id="pin"
@@ -80,10 +80,11 @@
               inputmode="numeric"
               required
             />
+
             <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-            <div class="modal-divs">
-              <div type="submit">Confirm</div>
-              <div type="div" @click="((isOpen = false), (errorMessage = ''))">Cancel</div>
+            <div class="modal-buttons">
+              <button type="submit">Confirm</button>
+              <button type="button" @click="((isOpen = false), (errorMessage = ''))">Cancel</button>
             </div>
           </form>
         </div>
@@ -230,14 +231,15 @@ function confirm() {
 }
 
 .modal {
+  position: relative;
   background-color: #eeeeee;
-  padding: 25px 50px;
+  padding: 50px 100px;
   border-radius: 8px;
   box-shadow: 0px 5px 15px 1px rgba(0, 0, 0, 0.5);
+  display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
-  width: 300px;
-  text-align: center;
 }
 
 .modal input {
@@ -250,12 +252,12 @@ function confirm() {
   cursor: text;
 }
 
-.modal-divs {
+.modal-buttons {
   display: flex;
   justify-content: center;
   gap: 15px;
 }
-.modal div[type='submit'] {
+.modal button[type='submit'] {
   background: #054650;
   color: white;
   padding: 10px 30px;
@@ -265,7 +267,7 @@ function confirm() {
   margin-top: 10px;
 }
 
-.modal div[type='div'] {
+.modal button[type='button'] {
   background: #ccc;
   color: #333;
   padding: 10px 30px;
@@ -280,6 +282,5 @@ function confirm() {
   font-size: 14px;
   text-align: center;
 }
-
 
 </style>
