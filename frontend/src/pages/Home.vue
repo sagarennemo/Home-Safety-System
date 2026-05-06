@@ -13,6 +13,14 @@
       <h2 id="MyHome-text">My <b>Home</b></h2>
     </header>
 
+    <!--MQTT AND SENSOR ERRORS-->
+    <div v-if="mqttError" class="error-banner error-banner--critical">
+      {{ mqttError }}
+    </div>
+    <div v-if="sensorError" class="error-banner">
+      {{ SensorError }}
+    </div>
+
     <!--Alarm Control Section-->
     <section class="alarm-control">
       <div class="alarm-header">
@@ -393,6 +401,8 @@ watch(
   font-size: 26px;
   color: #333;
 }
+
+/**ERROR BANNERS FOR MQTT AND SENSORS */
 
 /*ALARM Section*/
 
