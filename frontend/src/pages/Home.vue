@@ -3,7 +3,7 @@
     <!--Top Nav Bar-->
     <nav class="topnav">
       <router-link to="/settings">
-          <img class="settings" src="/img/settings.png" alt="Settings icon" />
+        <img class="settings" src="/img/settings.png" alt="Settings icon" />
       </router-link>
       <img class="logo" src="/img/HomeSafetyLogo.svg" alt="Home Safety System Logo" />
     </nav>
@@ -27,7 +27,12 @@
             <li v-for="sensor in settings.sensors" :key="sensor.name">
               <label for="sensor.name"
                 >{{ sensor.name }}
-                <input type="checkbox" :id="sensor.name" v-model="sensor.enabled" />
+                <input
+                  type="checkbox"
+                  :id="sensor.name"
+                  :checked="sensor.enabled"
+                  @click.prevent="((pendingSensor = sensor), (isOpen = true))"
+                />
               </label>
             </li>
           </ul>
@@ -67,7 +72,6 @@
         <p class="sensor-value">{{ sensorData.loudness }}</p>
       </div>
 
-
       <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
         <div class="box-header">
           <img class="icon" src="/img/carbon_smoke.svg" />
@@ -79,19 +83,27 @@
 
     <!--Second row of sensors-->
     <div class="sensors-row">
-      <div class="box" :class="{ 
-        heat: isAlarmTriggered.includes('heat'), 
-        cold: isAlarmTriggered.includes('cold') }">
+      <div
+        class="box"
+        :class="{
+          heat: isAlarmTriggered.includes('heat'),
+          cold: isAlarmTriggered.includes('cold'),
+        }"
+      >
         <div class="box-header">
           <img class="icon" src="/img/temp_icon.svg" />
-          <h3>Temperature</h3> 
+          <h3>Temperature</h3>
         </div>
         <p class="sensor-value">{{ sensorData.temperature }} °C</p>
       </div>
 
-      <div class="box" :class="{ 
-        dry: isAlarmTriggered.includes('dry'), 
-        wet: isAlarmTriggered.includes('cold') }">
+      <div
+        class="box"
+        :class="{
+          dry: isAlarmTriggered.includes('dry'),
+          wet: isAlarmTriggered.includes('cold'),
+        }"
+      >
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
@@ -127,7 +139,14 @@
             <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
             <div class="modal-buttons">
               <button type="submit">Confirm</button>
-              <button type="button" @click="((isOpen = false), (errorMessage = ''))">Cancel</button>
+              <button
+                type="button"
+                @click="
+                  ((isOpen = false), (errorMessage = ''), (pinInput = ''), (pendingSensor = null))
+                "
+              >
+                Cancel
+              </button>
             </div>
           </form>
         </div>
@@ -139,26 +158,37 @@
 <script setup>
 import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore } from '@/stores/auth'
-import { ref, onMounted, computed, watch } from 'vue';
-import mqtt from 'mqtt';
+import { ref, onMounted, computed, watch } from 'vue'
+import mqtt from 'mqtt'
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
 const isOpen = ref(false)
+const pendingSensor = ref(null)
 const pinInput = ref('')
 const errorMessage = ref('')
 
 function confirm() {
   if (pinInput.value === auth.pin) {
-    settings.changeState()
+    if (pendingSensor.value) {
+      pendingSensor.value.enabled = !pendingSensor.value.enabled
+      settings.addActivity(
+        `${pendingSensor.value.name} was ${
+          pendingSensor.value.enabled ? 'activated' : 'deactivated'
+        }`,
+      )
+      pendingSensor.value = null
+    } else {
+      settings.changeState()
+    }
     isOpen.value = false
     pinInput.value = ''
+    errorMessage.value = ''
   } else {
     errorMessage.value = 'Incorrect pin'
     pinInput.value = ''
   }
 }
-
 // Live sensor data from Wio Terminal
 const sensorData = ref({
   loudness: '--',
@@ -188,7 +218,7 @@ onMounted(() => {
         motion: data.motion === 1 ? 'Detected' : 'Clear',
         temperature: data.temperature.toFixed(1),
         humidity: data.humidity.toFixed(1),
-        flame: data.flame === 1 ? 'Detected' : 'Clear'
+        flame: data.flame === 1 ? 'Detected' : 'Clear',
       }
     } catch (error) {
       console.error('Bad MQTT message:', error)
@@ -204,49 +234,43 @@ onMounted(() => {
   })
 })
 
-
 function changeState() {
   isArmed.value = !isArmed.value
 }
 
-const isSensorEnabled = (id) =>
-  settings.sensors.find(s => s.id === id)?.enabled
+const isSensorEnabled = (id) => settings.sensors.find((s) => s.id === id)?.enabled
 
 const isAlarmTriggered = computed(() => {
   if (!settings.isArmed) return []
 
   const alarms = []
 
-  if (isSensorEnabled('temp and hum')){
-    if (sensorData.value.temperature > settings.maxTemp)
-      alarms.push('heat')
+  if (isSensorEnabled('temp and hum')) {
+    if (sensorData.value.temperature > settings.maxTemp) alarms.push('heat')
 
-    if (sensorData.value.temperature < settings.minTemp)
-      alarms.push('cold')
+    if (sensorData.value.temperature < settings.minTemp) alarms.push('cold')
 
-    if (sensorData.value.humidity > settings.maxHum)
-      alarms.push('wet')
+    if (sensorData.value.humidity > settings.maxHum) alarms.push('wet')
 
-    if (sensorData.value.humidity < settings.minHum)
-      alarms.push('dry')
+    if (sensorData.value.humidity < settings.minHum) alarms.push('dry')
   }
 
-  if (isSensorEnabled('motion') && sensorData.value.motion == 'Detected')
-    alarms.push('motion')
+  if (isSensorEnabled('motion') && sensorData.value.motion == 'Detected') alarms.push('motion')
 
   if (isSensorEnabled('sound') && sensorData.value.loudness > settings.maxNoise)
     alarms.push('sound')
 
-  if (isSensorEnabled('flame') && sensorData.value.flame == 'Detected')
-    alarms.push('flame')
+  if (isSensorEnabled('flame') && sensorData.value.flame == 'Detected') alarms.push('flame')
 
   return alarms
 })
 
 const previousAlarms = ref([])
 
-watch(isAlarmTriggered, (newAlarms) => {
-    const added = newAlarms.filter(trigger => !previousAlarms.value.includes(trigger))
+watch(
+  isAlarmTriggered,
+  (newAlarms) => {
+    const added = newAlarms.filter((trigger) => !previousAlarms.value.includes(trigger))
 
     added.forEach((type) => {
       settings.triggerAlarm(type)
@@ -255,9 +279,8 @@ watch(isAlarmTriggered, (newAlarms) => {
     previousAlarms.value = [...newAlarms]
   },
 
-  { deep: true }
+  { deep: true },
 )
-
 </script>
 
 <style>
@@ -265,7 +288,6 @@ watch(isAlarmTriggered, (newAlarms) => {
 .home {
   font-family: 'Roboto', sans-serif;
 }
-
 </style>
 <style scoped>
 /*LAYOUT*/
@@ -419,7 +441,7 @@ watch(isAlarmTriggered, (newAlarms) => {
   padding: 15px;
   border-radius: 10px;
   align-content: center;
-  background: #eeeeee
+  background: #eeeeee;
 }
 
 .heat {
