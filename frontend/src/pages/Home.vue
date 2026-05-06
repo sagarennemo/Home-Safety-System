@@ -18,7 +18,7 @@
       {{ mqttError }}
     </div>
     <div v-if="sensorError" class="error-banner">
-      {{ SensorError }}
+      {{ sensorError }}
     </div>
 
     <!--Alarm Control Section-->
@@ -233,14 +233,13 @@ const sensorError = computed(() => {
   if (mqttError.value) return null
 
   if (missingFields.value.length > 0 && !lastMessageAt.value) {
-    return ('Waiting for sensor data...(${missingFields.value.join(', ')})')
+    return `Waiting for sensor data... (${missingFields.value.join(', ')})`
   }
   if (sensorStale.value) {
-    return 'Sensor data has not updated for over ${STALE_THRESHOLD / 1000} seconds.'
+    return `Sensor data has not updated for over ${STALE_THRESHOLD / 1000} seconds.`
   }
-
   if (missingFields.value.length > 0) {
-    return ('Missing readings for : ${missingFields.value.join(', ')}.')
+    return `Missing readings for: ${missingFields.value.join(', ')}.`
   }
   return null
 })
@@ -403,7 +402,21 @@ watch(
 }
 
 /**ERROR BANNERS FOR MQTT AND SENSORS */
+.error-banner {
+  background-color: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
 
+.error-banner--critical {
+  background-color: #f8d7da;
+  color: #842029;
+  border-color: #f5c2c7;
+}
 /*ALARM Section*/
 
 .alarm-control {
