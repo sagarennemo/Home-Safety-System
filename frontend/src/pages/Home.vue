@@ -97,13 +97,9 @@
         <p class="sensor-value">{{ sensorData.temperature }} °C</p>
       </div>
 
-      <div
-        class="box"
-        :class="{
-          dry: isAlarmTriggered.includes('dry'),
-          wet: isAlarmTriggered.includes('cold'),
-        }"
-      >
+      <div class="box" :class="{ 
+        dry: isAlarmTriggered.includes('dry'), 
+        wet: isAlarmTriggered.includes('wet') }">
         <div class="box-header">
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
