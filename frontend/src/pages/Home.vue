@@ -221,7 +221,13 @@ const missingFields = computed(() =>
 )
 
 //Sensor error message-----------------------------------------
+const sensorError = computed(() => {
+  if (mqttError.value) return null
 
+  if (missingFields.value.length > 0 && !lastMessageAt.value) {
+    return ('Waiting for sensor data...(${missingFields.value.join(', ')})')
+  }
+})
 //MQTT setup-----------------------------------------------------------------------
 let client = null
 
