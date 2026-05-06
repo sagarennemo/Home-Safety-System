@@ -2,6 +2,7 @@
   "dependencies": {
     "mqtt": "^5.15.1",
     "pinia": "^3.0.4",
-    "pinia-plugin-persistedstate": "^4.7.1"
+    "pinia-plugin-persistedstate": "^4.7.1",
+    "vue-router": "^4.6.4"
   }
 }

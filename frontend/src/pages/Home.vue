@@ -2,6 +2,9 @@
   <main class="home">
     <!--Top Nav Bar-->
     <nav class="topnav">
+      <router-link to="/settings">
+          <img class="settings" src="/img/settings.png" alt="Settings icon" />
+      </router-link>
       <img class="logo" src="/img/HomeSafetyLogo.svg" alt="Home Safety System Logo" />
     </nav>
 
@@ -134,9 +137,10 @@
 </template>
 
 <script setup>
-import { useSettingsStore, useAuthStore } from '@/stores/auth'
-import { ref, onMounted, computed, watch } from 'vue'
-import mqtt from 'mqtt'
+import { useSettingsStore } from '@/stores/settings'
+import { useAuthStore } from '@/stores/auth'
+import { ref, onMounted, computed, watch } from 'vue';
+import mqtt from 'mqtt';
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
@@ -214,23 +218,23 @@ const isAlarmTriggered = computed(() => {
   const alarms = []
 
   if (isSensorEnabled('temp and hum')){
-    if (sensorData.value.temperature > 40)
+    if (sensorData.value.temperature > settings.maxTemp)
       alarms.push('heat')
 
-    if (sensorData.value.temperature < 10)
+    if (sensorData.value.temperature < settings.minTemp)
       alarms.push('cold')
 
-    if (sensorData.value.humidity > 60)
+    if (sensorData.value.humidity > settings.maxHum)
       alarms.push('wet')
 
-    if (sensorData.value.humidity < 10)
+    if (sensorData.value.humidity < settings.minHum)
       alarms.push('dry')
   }
 
   if (isSensorEnabled('motion') && sensorData.value.motion == 'Detected')
     alarms.push('motion')
 
-  if (isSensorEnabled('sound') && sensorData.value.loudness > 150)
+  if (isSensorEnabled('sound') && sensorData.value.loudness > settings.maxNoise)
     alarms.push('sound')
 
   if (isSensorEnabled('flame') && sensorData.value.flame == 'Detected')
@@ -262,16 +266,15 @@ watch(isAlarmTriggered, (newAlarms) => {
   font-family: 'Roboto', sans-serif;
 }
 
-:root{
-  --box-temp: #eeeeee;
-  --box-hum: #eeeeee;
-  --box-motion: #eeeeee;
-  --box-flame: #eeeeee;
-}
-
 </style>
 <style scoped>
 /*LAYOUT*/
+
+.settings {
+  height: 37px;
+  width: 37px;
+}
+
 .home {
   color: #484654;
   width: 100%;
@@ -288,10 +291,12 @@ watch(isAlarmTriggered, (newAlarms) => {
   width: 100%;
   background: #054650;
   box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
+
   display: flex;
-  justify-content: center;
   align-items: center;
-  padding: 8px;
+  justify-content: space-between;
+
+  padding: 8px 16px;
   position: fixed;
   top: 0;
   left: 0;
@@ -305,6 +310,9 @@ watch(isAlarmTriggered, (newAlarms) => {
 }
 
 .logo {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   width: 250px;
   height: auto;
 }
