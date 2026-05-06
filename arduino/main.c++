@@ -182,7 +182,7 @@ void loop() {
   // Respond to state
   if (currentState == ALARM) {
     digitalWrite(redLedPin, HIGH);
-    playTone(speakerPin, 2500, 50);
+    playTone(speakerPin, 3000, 1000);
     playTone(speakerPin, 1000, 50);
   } else if (currentState == WARNING) {
     digitalWrite(redLedPin, HIGH);
