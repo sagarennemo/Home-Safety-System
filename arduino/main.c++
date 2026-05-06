@@ -19,7 +19,7 @@ int motionPin = D5;
 int flamePin = D3;
 int redLedPin = D7;
 
-enum SystemState { NORMAL, WARNING };
+enum SystemState { NORMAL, WARNING, ALARM };
 SystemState currentState = NORMAL;
 
 //Temp&Hum SetUp
@@ -29,8 +29,8 @@ DHT dht(DHTPIN, DHTTYPE);
 
 
 //WiFi
-const char* ssid = "Milica";// here you must add your own hotspot name and password in the line below
-const char* password = "micka2004";
+const char* ssid = "Zaria";// here you must add your own hotspot name and password in the line below
+const char* password = "Angelica";
 
 
 // MQTT over WebSockets
@@ -169,9 +169,22 @@ void loop() {
   tft.print(flame);
 
   
-  // Alarm logic
+  // System State Determination
 
-  if (currentState == WARNING) {
+  if ((flame == 1) || (motion == HIGH) || (loudness >= 200) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
+    currentState = ALARM;
+  } else if ((temperature > 40 || temperature < 10 || humidity > 60 || humidity < 10) || (loudness >= 120)) {
+    currentState = WARNING;
+  } else {
+    currentState = NORMAL;
+  }
+
+  // Respond to state
+  if (currentState == ALARM) {
+    digitalWrite(redLedPin, HIGH);
+    playTone(speakerPin, 3000, 1000);
+    playTone(speakerPin, 1000, 50);
+  } else if (currentState == WARNING) {
     digitalWrite(redLedPin, HIGH);
     analogWrite(WIO_BUZZER, 128);
     delay(50);
@@ -180,26 +193,15 @@ void loop() {
   } else {
     digitalWrite(redLedPin, LOW);
     analogWrite(WIO_BUZZER, 0);
-  }
-
-
-  if ((motion == HIGH) || (loudness >= 900) || (flame == 1) || (temperature > 40 || temperature < 10)) {
-    playTone(speakerPin, 2500, 50);
-    playTone(speakerPin, 1000, 50);
-  } else if (loudness >= 200) {
-    analogWrite(WIO_BUZZER, 128);
-    analogWrite(WIO_BUZZER, 0);
-  } else {
     digitalWrite(speakerPin, LOW);
-    analogWrite(WIO_BUZZER, 0);
   }
-
+  
   // JSON
   String payload = "{";
   payload += "\"loudness\":" + String(loudness) + ",";
   payload += "\"motion\":" + String(motion) + ",";
   payload += "\"temperature\":" + String(temperature) + ",";
-  payload += "\"humidity\":" + String(humidity);
+  payload += "\"humidity\":" + String(humidity) + ",";
   payload += "\"flame\":" + String(flame);
   payload += "}";
 
