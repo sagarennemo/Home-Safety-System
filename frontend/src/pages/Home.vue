@@ -166,7 +166,7 @@
 <script setup>
 import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore } from '@/stores/auth'
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, onUnmounted } from 'vue'
 import mqtt from 'mqtt'
 
 const settings = useSettingsStore()
@@ -211,7 +211,7 @@ const mqttStatus = ref('Connecting...')
 const mqttError = computed(() => {
   if (mqttStatus.value == 'Connected') return null
   if (mqttStatus.value == 'Connecting...') return null //cause not an error yet
-  return 'MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.'
+  return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
 const STALE_THRESHOLD = 10_000 //becomes stale if there is no message for 10s
@@ -256,20 +256,20 @@ onMounted(() => {
   })
 
   client.on('message', (topic, message) => {
-    try {
-      const data = JSON.parse(message.toString())
-      sensorData.value = {
-        loudness: data.loudness,
-        motion: data.motion === 1 ? 'Detected' : 'Clear',
-        temperature: data.temperature.toFixed(1),
-        humidity: data.humidity.toFixed(1),
-        flame: data.flame === 1 ? 'Detected' : 'Clear',
-      }
-      lastMessageAt.value = Date.now()
-    } catch (error) {
-      console.error('Bad MQTT message:', error)
-    }
-  })
+  try {
+    const data = JSON.parse(message.toString())
+
+    sensorData.value.loudness = data.loudness
+    sensorData.value.motion = data.motion === 1 ? 'Detected' : 'Clear'
+    sensorData.value.temperature = data.temperature.toFixed(1)
+    sensorData.value.humidity = data.humidity.toFixed(1)
+    sensorData.value.flame = data.flame === 1 ? 'Detected' : 'Clear'
+
+    lastMessageAt.value = Date.now()
+  } catch (error) {
+    console.error('Bad MQTT message:', error)
+  }
+})
 
   client.on('error', (err) => {
     mqttStatus.value = 'Error: ' + err.message
@@ -332,6 +332,64 @@ watch(
 
   { deep: true },
 )
+
+const lastValueChange = ref({
+  Loudness: Date.now(),
+  Temperature: Date.now(),
+  Humidity: Date.now(),
+})
+
+watch(
+  sensorData,
+  (newData, oldData = {}) => {
+    Object.keys(newData).forEach((key) => {
+      if (newData[key] !== oldData[key]) {
+        lastValueChange.value[key] = Date.now()
+      }
+    })
+  },
+  { deep: true }
+)
+
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+})
+
+onUnmounted(() => {
+  clearInterval(timer)
+})
+
+const STALE_VALUE = 10000 //43_200_000
+
+const staleSensors = computed(() => {
+  return Object.keys(lastValueChange.value).filter(
+    key => now.value - lastValueChange.value[key] > STALE_VALUE
+  )
+})
+
+const reportedStale = ref([])
+
+watch(staleSensors, (newStale) => {
+  const added = newStale.filter(
+    sensor => !reportedStale.value.includes(sensor)
+  )
+
+  const recovered = reportedStale.value.filter(
+    sensor => !newStale.includes(sensor)
+  )
+
+  added.forEach(sensor => {
+    settings.addActivity(`${sensor} sensor has not updated in 12 hours`)
+  })
+
+  recovered.forEach(sensor => {
+    settings.addActivity(`${sensor} sensor is now updating again`)
+  })
+
+  reportedStale.value = [...newStale]
+})
 </script>
 
 <style>
@@ -547,11 +605,9 @@ watch(
 
 .disconnected {
   max-width: 120px;
-  background-color: #fcd3ac;
-  border: 2px solid #f77141;
+  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50);
   border-radius: 6px;
   padding: 10px 14px;
-  color: #f65d25;
   justify-content: center;
 }
 
