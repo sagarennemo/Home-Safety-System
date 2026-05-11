@@ -69,7 +69,7 @@
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
-        <p :class="{disconnected: sensorData.motion === 'Disconnected'}">{{ sensorData.motion }}</p>
+        <p>{{ sensorData.motion }}</p>
       </div>
 
       <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
@@ -77,7 +77,8 @@
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
         </div>
-        <p :class="{disconnected: sensorData.loudness === 'Disconnected'}">{{ sensorData.loudness }}</p>
+        <p >{{ sensorData.loudness }}</p>
+        <p v-if="isInactive.loudness">Value has been stale for {{ Math.floor((now - lastChange.loudness.value)/60000) }} mins</p>
       </div>
 
       <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
@@ -85,7 +86,7 @@
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
         </div>
-        <p :class="{disconnected: sensorData.flame === 'Disconnected'}">{{ sensorData.flame }}</p>
+        <p>{{ sensorData.flame }}</p>
       </div>
     </div>
 
@@ -102,7 +103,8 @@
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3>
         </div>
-        <p :class="{disconnected: sensorData.temperature === 'Disconnected'}">{{ sensorData.temperature }} °C</p>
+        <p :class="{ inactive: isInactive.temperature }">{{ sensorData.temperature }} °C</p>
+        <p v-if="isInactive.temperature">Value has been stale for {{ Math.floor((now - lastChange.temperature.value)/60000) }} mins</p>
       </div>
 
       <div
@@ -116,7 +118,8 @@
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
         </div>
-        <p :class="{disconnected: sensorData.humidity === 'Disconnected'}">{{ sensorData.humidity }} %</p>
+        <p :class="{ inactive: isInactive.humidity }">{{ sensorData.humidity }} %</p>
+        <p v-if="isInactive.humidity">Value has been stale for {{ Math.floor((now - lastChange.humidity.value)/60000) }} mins</p>
       </div>
     </div>
 
@@ -199,11 +202,11 @@ function confirm() {
 }
 // Live sensor data from Wio Terminal---------------------------------
 const sensorData = ref({
-  loudness: 'Disconnected',
-  motion: 'Disconnected',
-  temperature: 'Disconnected',
-  humidity: 'Disconnected',
-  flame: 'Disconnected',
+  loudness: '--',
+  motion: '--',
+  temperature: '--',
+  humidity: '--',
+  flame: '--',
 })
 //MQTT connection check and state--------------------------------------------------------------
 const mqttStatus = ref('Connecting...')
@@ -248,7 +251,7 @@ let client = null
 
 onMounted(() => {
   // WebSockets port 8000 — browsers can't use TCP port 1883
-  client = mqtt.connect('ws://broker.hivemq.com:8000/mqtt')
+  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
 
   client.on('connect', () => {
     mqttStatus.value = 'Connected'
@@ -259,13 +262,48 @@ onMounted(() => {
   try {
     const data = JSON.parse(message.toString())
 
-    sensorData.value.loudness = data.loudness
-    sensorData.value.motion = data.motion === 1 ? 'Detected' : 'Clear'
-    sensorData.value.temperature = data.temperature.toFixed(1)
-    sensorData.value.humidity = data.humidity.toFixed(1)
-    sensorData.value.flame = data.flame === 1 ? 'Detected' : 'Clear'
+    const now = Date.now()
 
-    lastMessageAt.value = Date.now()
+    // LOUDNESS
+    if (data.loudness !== previousValues.loudness) {
+      previousValues.loudness = data.loudness
+      lastChange.loudness.value = now
+    }
+    sensorData.value.loudness = data.loudness
+
+    // MOTION
+    const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
+    if (motionValue !== previousValues.motion) {
+      previousValues.motion = motionValue
+      lastChange.motion.value = now
+    }
+    sensorData.value.motion = motionValue
+
+    // TEMPERATURE
+    const temp = data.temperature.toFixed(1)
+    if (temp !== previousValues.temperature) {
+      previousValues.temperature = temp
+      lastChange.temperature.value = now
+    }
+    sensorData.value.temperature = temp
+
+    // HUMIDITY
+    const hum = data.humidity.toFixed(1)
+    if (hum !== previousValues.humidity) {
+      previousValues.humidity = hum
+      lastChange.humidity.value = now
+    }
+    sensorData.value.humidity = hum
+
+    // FLAME
+    const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
+    if (flameValue !== previousValues.flame) {
+      previousValues.flame = flameValue
+      lastChange.flame.value = now
+    }
+    sensorData.value.flame = flameValue
+
+    lastMessageAt.value = now
   } catch (error) {
     console.error('Bad MQTT message:', error)
   }
@@ -333,62 +371,61 @@ watch(
   { deep: true },
 )
 
-const lastValueChange = ref({
-  Loudness: Date.now(),
-  Temperature: Date.now(),
-  Humidity: Date.now(),
+const lastChange = {
+  loudness: ref(null),
+  temperature: ref(null),
+  humidity: ref(null),
+  motion: ref(null),
+  flame: ref(null),
+}
+
+const isInactive = ref({
+  temperature: false,
+  humidity: false,
+  loudness: false,
+  motion: false,
+  flame: false,
 })
 
-watch(
-  sensorData,
-  (newData, oldData = {}) => {
-    Object.keys(newData).forEach((key) => {
-      if (newData[key] !== oldData[key]) {
-        lastValueChange.value[key] = Date.now()
-      }
-    })
-  },
-  { deep: true }
-)
+const INACTIVE_LIMIT = 5 * 60 * 1000
+
+let nowTimer = null
+let inactivityTimer = null
+
+const previousValues = {
+  loudness: null,
+  temperature: null,
+  humidity: null,
+  motion: null,
+  flame: null,
+}
 
 onMounted(() => {
-  timer = setInterval(() => {
+
+  nowTimer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
+
+  inactivityTimer = setInterval(() => {
+    const now = Date.now()
+
+    isInactive.value.temperature =
+      now - lastChange.temperature.value > INACTIVE_LIMIT
+
+    isInactive.value.humidity =
+      now - lastChange.humidity.value > INACTIVE_LIMIT
+
+    isInactive.value.loudness =
+      now - lastChange.loudness.value > INACTIVE_LIMIT
+
+  }, 100)
 })
 
 onUnmounted(() => {
-  clearInterval(timer)
-})
+  clearInterval(nowTimer)
+  clearInterval(inactivityTimer)
 
-const STALE_VALUE = 10000 //43_200_000
-
-const staleSensors = computed(() => {
-  return Object.keys(lastValueChange.value).filter(
-    key => now.value - lastValueChange.value[key] > STALE_VALUE
-  )
-})
-
-const reportedStale = ref([])
-
-watch(staleSensors, (newStale) => {
-  const added = newStale.filter(
-    sensor => !reportedStale.value.includes(sensor)
-  )
-
-  const recovered = reportedStale.value.filter(
-    sensor => !newStale.includes(sensor)
-  )
-
-  added.forEach(sensor => {
-    settings.addActivity(`${sensor} sensor has not updated in 12 hours`)
-  })
-
-  recovered.forEach(sensor => {
-    settings.addActivity(`${sensor} sensor is now updating again`)
-  })
-
-  reportedStale.value = [...newStale]
+  if (client) client.end(true)
 })
 </script>
 
@@ -601,14 +638,6 @@ watch(staleSensors, (newStale) => {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.disconnected {
-  max-width: 120px;
-  background: linear-gradient(to right, #ffd1a5, #ffb470, #ff7f50);
-  border-radius: 6px;
-  padding: 10px 14px;
-  justify-content: center;
 }
 
 /*ACTIVITY Section*/
