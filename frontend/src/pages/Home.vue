@@ -199,11 +199,11 @@ function confirm() {
 }
 // Live sensor data from Wio Terminal---------------------------------
 const sensorData = ref({
-  loudness: '--',
-  motion: '--',
-  temperature: '--',
-  humidity: '--',
-  flame: '--',
+  loudness: 'Disconnected',
+  motion: 'Disconnected',
+  temperature: 'Disconnected',
+  humidity: 'Disconnected',
+  flame: 'Disconnected',
 })
 //MQTT connection check and state--------------------------------------------------------------
 const mqttStatus = ref('Connecting...')
