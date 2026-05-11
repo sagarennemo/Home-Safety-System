@@ -69,7 +69,7 @@
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.motion }}</p>
+        <p :class="{disconnected: sensorData.motion === 'Disconnected'}">{{ sensorData.motion }}</p>
       </div>
 
       <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
@@ -77,7 +77,7 @@
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.loudness }}</p>
+        <p :class="{disconnected: sensorData.loudness === 'Disconnected'}">{{ sensorData.loudness }}</p>
       </div>
 
       <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
@@ -85,7 +85,7 @@
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.flame }}</p>
+        <p :class="{disconnected: sensorData.flame === 'Disconnected'}">{{ sensorData.flame }}</p>
       </div>
     </div>
 
@@ -102,7 +102,7 @@
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.temperature }} °C</p>
+        <p :class="{disconnected: sensorData.temperature === 'Disconnected'}">{{ sensorData.temperature }} °C</p>
       </div>
 
       <div
@@ -116,7 +116,7 @@
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.humidity }} %</p>
+        <p :class="{disconnected: sensorData.humidity === 'Disconnected'}">{{ sensorData.humidity }} %</p>
       </div>
     </div>
 
@@ -543,6 +543,16 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.disconnected {
+  max-width: 120px;
+  background-color: #fcd3ac;
+  border: 2px solid #f77141;
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: #f65d25;
+  justify-content: center;
 }
 
 /*ACTIVITY Section*/
