@@ -248,7 +248,7 @@ let client = null
 
 onMounted(() => {
   // WebSockets port 8000 — browsers can't use TCP port 1883
-  client = mqtt.connect('ws://broker.hivemq.com:8000/mqtt')
+  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
 
   client.on('connect', () => {
     mqttStatus.value = 'Connected'

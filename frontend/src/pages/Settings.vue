@@ -97,6 +97,7 @@
 import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore } from '@/stores/auth'
 import { ref, reactive } from 'vue'
+import mqtt from 'mqtt'
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
@@ -104,6 +105,12 @@ const isOpen = ref(false)
 const pinInput = ref('')
 const errorMessage = ref('')
 const info = ref(false)
+
+const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
+
+client.on('connect', () => {
+  console.log('MQTT connected')
+})
 
 const temporary = reactive({
   maxTemp: settings.maxTemp,
@@ -123,9 +130,25 @@ function confirm() {
     settings.minHum = temporary.minHum
     settings.maxNoise = temporary.maxNoise
 
+    const payload = {
+      thresholds: {
+        maxTemp: temporary.maxTemp,
+        minTemp: temporary.minTemp,
+        maxHum: temporary.maxHum,
+        minHum: temporary.minHum,
+        maxNoise: temporary.maxNoise
+      }
+    }
+
+    client.publish(
+      'home/wio/config',
+      JSON.stringify(payload)
+    )
+
     isOpen.value = false
     pinInput.value = ''
     errorMessage.value = ''
+
   } else {
     errorMessage.value = 'Incorrect pin'
     pinInput.value = ''

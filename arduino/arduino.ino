@@ -6,10 +6,13 @@
 #include <rpcWiFi.h>
 #include <WiFiClient.h>
 #include <MQTTClient.h>
+#include <ArduinoJson.h>
 
 WiFiClient net;
 TFT_eSPI tft;
 
+//==========================Topics===============================
+const char* TOPIC_CONFIG = "home/wio/config";
 
 //SENSOR PINS
 int loudness;
@@ -27,10 +30,56 @@ SystemState currentState = NORMAL;
 #define DHTTYPE DHT11
 DHT dht(DHTPIN, DHTTYPE);
 
+//Default thresholds
+float maxTemp = 40;
+float minTemp = 10;
+float maxHum = 60;
+float minHum = 10;
+int maxNoise = 150;
+
+void handleConfig(String payload) {
+
+  Serial.println("Parsing config...");
+
+  StaticJsonDocument<256> doc;
+  DeserializationError error = deserializeJson(doc, payload);
+
+  if (error) {
+    Serial.println("JSON parse failed");
+    return;
+  }
+
+  maxTemp = doc["thresholds"]["maxTemp"] | 40;
+  minTemp = doc["thresholds"]["minTemp"] | 10;
+  maxHum  = doc["thresholds"]["maxHum"]  | 60;
+  minHum  = doc["thresholds"]["minHum"]  | 10;
+  maxNoise = doc["thresholds"]["maxNoise"] | 150;
+
+  Serial.println("Updated thresholds:");
+  Serial.println(maxTemp);
+  Serial.println(minTemp);
+  Serial.println(maxHum);
+  Serial.println(minHum);
+  Serial.println(maxNoise);
+}
+
+void onMessage(String &topic, String &payload) {
+
+  Serial.println("=== MQTT MESSAGE RECEIVED ===");
+  Serial.print("Topic: ");
+  Serial.println(topic);
+
+  Serial.print("Payload: ");
+  Serial.println(payload);
+
+  if (topic == TOPIC_CONFIG) {
+    handleConfig(payload);
+  }
+}
 
 //WiFi
-const char* ssid = "Zaria";// here you must add your own hotspot name and password in the line below
-const char* password = "Angelica";
+const char* ssid = "VerasiPhone";// here you must add your own hotspot name and password in the line below
+const char* password = "veraek15";
 
 
 // MQTT over WebSockets
@@ -54,18 +103,29 @@ void logError(const char* message) {
 
 //Mqtt reconnecting connection error handling
 void mqttReconnect() {
-  if (!mqttClient.connected()) {
-    Serial.println("MQTT: reconnecting...");
 
+  if (!mqttClient.connected()) {
+
+    Serial.println("MQTT reconnecting...");
 
     if (mqttClient.connect("wio-client-123")) {
+
       Serial.println("MQTT connected!");
+
+      mqttClient.onMessage(onMessage);
+
+      bool subOK = mqttClient.subscribe(TOPIC_CONFIG);
+
+      Serial.print("Subscribe result: ");
+      Serial.println(subOK ? "SUCCESS" : "FAILED");
+
     } else {
-      Serial.print("Failed, error: ");
+      Serial.print("MQTT failed, error: ");
       Serial.println(mqttClient.lastError());
     }
   }
 }
+
 // "helper" for speaker tone, cause tone() did not work
 void playTone(int pin, int frequency, int durationMs) {
   long halfPeriod = 1000000L / frequency / 2;  // microseconds, for duration of the sound
@@ -77,7 +137,6 @@ void playTone(int pin, int frequency, int durationMs) {
     delayMicroseconds(halfPeriod);
   }
 }
-
 
 void setup() {
 
@@ -125,6 +184,7 @@ void setup() {
   }
 
   mqttClient.begin("broker.hivemq.com", 1883, net);
+  mqttClient.onMessage(onMessage);
   mqttReconnect();
 }
 
@@ -168,12 +228,12 @@ void loop() {
   tft.print("Flame: ");
   tft.print(flame);
 
-  
+      
   // System State Determination
 
   if ((flame == 1) || (motion == HIGH) || (loudness >= 200) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
     currentState = ALARM;
-  } else if ((temperature > 40 || temperature < 10 || humidity > 60 || humidity < 10) || (loudness >= 120)) {
+  } else if ((temperature > maxTemp || temperature < minTemp || humidity > maxHum || humidity < minHum) || (loudness > maxNoise)) {
     currentState = WARNING;
   } else {
     currentState = NORMAL;
@@ -205,17 +265,16 @@ void loop() {
   payload += "\"flame\":" + String(flame);
   payload += "}";
 
+// Publish
+bool ok = mqttClient.publish("home/wio/sensors", payload);
 
-  // Publish
-  bool ok = mqttClient.publish("home/wio/sensors", payload);
+Serial.print("Publish: ");
+Serial.println(ok ? "SUCCESS" : "FAIL");
+
+Serial.println(payload);
+
   
-
-  if (!ok) {
-    logError("MQTT ERROR: publish failed");
-  }
-
-  
-  delay(200);
+  delay(1000);
 }
 
 
