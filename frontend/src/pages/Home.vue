@@ -365,9 +365,6 @@ onMounted(() => {
 })
 
 //Alarm logic----------------------------------------------------------
-function changeState() {
-  isArmed.value = !isArmed.value
-}
 
 const isSensorEnabled = (id) => settings.sensors.find((s) => s.id === id)?.enabled
 
