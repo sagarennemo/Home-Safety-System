@@ -217,7 +217,7 @@ const mqttError = computed(() => {
   return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
-const STALE_THRESHOLD = 10_000 //becomes stale if there is no message for 10s
+const STALE_THRESHOLD = 5 * 60 * 1000 //becomes stale if there is no message for 5 mins
 const lastMessageAt = ref(null) //keeping a timestamp here of the last received message
 const now = ref(Date.now())
 let timer = null //in order to update "now" every second
@@ -239,12 +239,64 @@ const sensorError = computed(() => {
     return `Waiting for sensor data... (${missingFields.value.join(', ')})`
   }
   if (sensorStale.value) {
-    return `Sensor data has not updated for over ${STALE_THRESHOLD / 1000} seconds.`
+    return `Sensor data has not updated for over ${STALE_THRESHOLD / 60000} mins.`
   }
   if (missingFields.value.length > 0) {
     return `Missing readings for: ${missingFields.value.join(', ')}.`
   }
   return null
+})
+
+const lastChange = {
+  loudness: ref(Date.now()),
+  temperature: ref(Date.now()),
+  humidity: ref(Date.now()),
+}
+
+const previousValues = {
+  temperature: null,
+  humidity: null,
+  loudness: null,
+  motion: null
+}
+
+const isInactive = ref({
+  temperature: false,
+  humidity: false,
+  loudness: false,
+})
+
+const INACTIVE_LIMIT = 5 * 60 * 1000
+
+let nowTimer = null
+let inactivityTimer = null
+
+onMounted(() => {
+
+  nowTimer = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+
+  inactivityTimer = setInterval(() => {
+    const now = Date.now()
+
+    isInactive.value.temperature =
+      now - lastChange.temperature.value > INACTIVE_LIMIT
+
+    isInactive.value.humidity =
+      now - lastChange.humidity.value > INACTIVE_LIMIT
+
+    isInactive.value.loudness =
+      now - lastChange.loudness.value > INACTIVE_LIMIT
+
+  }, 1000)
+})
+
+onUnmounted(() => {
+  clearInterval(nowTimer)
+  clearInterval(inactivityTimer)
+
+  if (client) client.end(true)
 })
 //MQTT setup-----------------------------------------------------------------------
 let client = null
@@ -262,28 +314,22 @@ onMounted(() => {
   try {
     const data = JSON.parse(message.toString())
 
-    const now = Date.now()
-
     // LOUDNESS
     if (data.loudness !== previousValues.loudness) {
       previousValues.loudness = data.loudness
-      lastChange.loudness.value = now
+      lastChange.loudness.value = Date.now()
     }
     sensorData.value.loudness = data.loudness
 
     // MOTION
     const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
-    if (motionValue !== previousValues.motion) {
-      previousValues.motion = motionValue
-      lastChange.motion.value = now
-    }
     sensorData.value.motion = motionValue
 
     // TEMPERATURE
     const temp = data.temperature.toFixed(1)
     if (temp !== previousValues.temperature) {
       previousValues.temperature = temp
-      lastChange.temperature.value = now
+      lastChange.temperature.value = Date.now()
     }
     sensorData.value.temperature = temp
 
@@ -291,16 +337,12 @@ onMounted(() => {
     const hum = data.humidity.toFixed(1)
     if (hum !== previousValues.humidity) {
       previousValues.humidity = hum
-      lastChange.humidity.value = now
+      lastChange.humidity.value = Date.now()
     }
     sensorData.value.humidity = hum
 
     // FLAME
     const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
-    if (flameValue !== previousValues.flame) {
-      previousValues.flame = flameValue
-      lastChange.flame.value = now
-    }
     sensorData.value.flame = flameValue
 
     lastMessageAt.value = now
@@ -370,63 +412,6 @@ watch(
 
   { deep: true },
 )
-
-const lastChange = {
-  loudness: ref(null),
-  temperature: ref(null),
-  humidity: ref(null),
-  motion: ref(null),
-  flame: ref(null),
-}
-
-const isInactive = ref({
-  temperature: false,
-  humidity: false,
-  loudness: false,
-  motion: false,
-  flame: false,
-})
-
-const INACTIVE_LIMIT = 5 * 60 * 1000
-
-let nowTimer = null
-let inactivityTimer = null
-
-const previousValues = {
-  loudness: null,
-  temperature: null,
-  humidity: null,
-  motion: null,
-  flame: null,
-}
-
-onMounted(() => {
-
-  nowTimer = setInterval(() => {
-    now.value = Date.now()
-  }, 1000)
-
-  inactivityTimer = setInterval(() => {
-    const now = Date.now()
-
-    isInactive.value.temperature =
-      now - lastChange.temperature.value > INACTIVE_LIMIT
-
-    isInactive.value.humidity =
-      now - lastChange.humidity.value > INACTIVE_LIMIT
-
-    isInactive.value.loudness =
-      now - lastChange.loudness.value > INACTIVE_LIMIT
-
-  }, 100)
-})
-
-onUnmounted(() => {
-  clearInterval(nowTimer)
-  clearInterval(inactivityTimer)
-
-  if (client) client.end(true)
-})
 </script>
 
 <style>
