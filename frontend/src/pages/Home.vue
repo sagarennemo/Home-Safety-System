@@ -69,7 +69,7 @@
           <img class="icon" src="/img/motion_detection.svg" />
           <h3>Motion Detection</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.motion }}</p>
+        <p>{{ sensorData.motion }}</p>
       </div>
 
       <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
@@ -77,7 +77,8 @@
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.loudness }}</p>
+        <p >{{ sensorData.loudness }}</p>
+        <p v-if="isInactive.loudness">Value has been stale for {{ Math.floor((now - lastChange.loudness.value)/60000) }} mins</p>
       </div>
 
       <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
@@ -85,7 +86,7 @@
           <img class="icon" src="/img/carbon_smoke.svg" />
           <h3>Flame Detection</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.flame }}</p>
+        <p>{{ sensorData.flame }}</p>
       </div>
     </div>
 
@@ -102,7 +103,8 @@
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.temperature }} °C</p>
+        <p :class="{ inactive: isInactive.temperature }">{{ sensorData.temperature }} °C</p>
+        <p v-if="isInactive.temperature">Value has been stale for {{ Math.floor((now - lastChange.temperature.value)/60000) }} mins</p>
       </div>
 
       <div
@@ -116,7 +118,8 @@
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
         </div>
-        <p class="sensor-value">{{ sensorData.humidity }} %</p>
+        <p :class="{ inactive: isInactive.humidity }">{{ sensorData.humidity }} %</p>
+        <p v-if="isInactive.humidity">Value has been stale for {{ Math.floor((now - lastChange.humidity.value)/60000) }} mins</p>
       </div>
     </div>
 
@@ -166,7 +169,7 @@
 <script setup>
 import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore } from '@/stores/auth'
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, onUnmounted } from 'vue'
 import mqtt from 'mqtt'
 
 const settings = useSettingsStore()
@@ -214,7 +217,7 @@ const mqttError = computed(() => {
   return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
-const STALE_THRESHOLD = 10_000 //becomes stale if there is no message for 10s
+const STALE_THRESHOLD = 5 * 60 * 1000 //becomes stale if there is no message for 5 mins
 const lastMessageAt = ref(null) //keeping a timestamp here of the last received message
 const now = ref(Date.now())
 let timer = null //in order to update "now" every second
@@ -236,12 +239,64 @@ const sensorError = computed(() => {
     return `Waiting for sensor data... (${missingFields.value.join(', ')})`
   }
   if (sensorStale.value) {
-    return `Sensor data has not updated for over ${STALE_THRESHOLD / 1000} seconds.`
+    return `Sensor data has not updated for over ${STALE_THRESHOLD / 60000} mins.`
   }
   if (missingFields.value.length > 0) {
     return `Missing readings for: ${missingFields.value.join(', ')}.`
   }
   return null
+})
+
+const lastChange = {
+  loudness: ref(Date.now()),
+  temperature: ref(Date.now()),
+  humidity: ref(Date.now()),
+}
+
+const previousValues = {
+  temperature: null,
+  humidity: null,
+  loudness: null,
+  motion: null
+}
+
+const isInactive = ref({
+  temperature: false,
+  humidity: false,
+  loudness: false,
+})
+
+const INACTIVE_LIMIT = 5 * 60 * 1000
+
+let nowTimer = null
+let inactivityTimer = null
+
+onMounted(() => {
+
+  nowTimer = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+
+  inactivityTimer = setInterval(() => {
+    const now = Date.now()
+
+    isInactive.value.temperature =
+      now - lastChange.temperature.value > INACTIVE_LIMIT
+
+    isInactive.value.humidity =
+      now - lastChange.humidity.value > INACTIVE_LIMIT
+
+    isInactive.value.loudness =
+      now - lastChange.loudness.value > INACTIVE_LIMIT
+
+  }, 1000)
+})
+
+onUnmounted(() => {
+  clearInterval(nowTimer)
+  clearInterval(inactivityTimer)
+
+  if (client) client.end(true)
 })
 //MQTT setup-----------------------------------------------------------------------
 let client = null
@@ -256,20 +311,45 @@ onMounted(() => {
   })
 
   client.on('message', (topic, message) => {
-    try {
-      const data = JSON.parse(message.toString())
-      sensorData.value = {
-        loudness: data.loudness,
-        motion: data.motion === 1 ? 'Detected' : 'Clear',
-        temperature: Number(data.temperature.toFixed(1)),
-        humidity: Number(data.humidity.toFixed(1)),
-        flame: data.flame === 1 ? 'Detected' : 'Clear',
-      }
-      lastMessageAt.value = Date.now()
-    } catch (error) {
-      console.error('Bad MQTT message:', error)
+  try {
+    const data = JSON.parse(message.toString())
+
+    // LOUDNESS
+    if (data.loudness !== previousValues.loudness) {
+      previousValues.loudness = data.loudness
+      lastChange.loudness.value = Date.now()
     }
-  })
+    sensorData.value.loudness = data.loudness
+
+    // MOTION
+    const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
+    sensorData.value.motion = motionValue
+
+    // TEMPERATURE
+    const temp = data.temperature.toFixed(1)
+    if (temp !== previousValues.temperature) {
+      previousValues.temperature = temp
+      lastChange.temperature.value = Date.now()
+    }
+    sensorData.value.temperature = temp
+
+    // HUMIDITY
+    const hum = data.humidity.toFixed(1)
+    if (hum !== previousValues.humidity) {
+      previousValues.humidity = hum
+      lastChange.humidity.value = Date.now()
+    }
+    sensorData.value.humidity = hum
+
+    // FLAME
+    const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
+    sensorData.value.flame = flameValue
+
+    lastMessageAt.value = now
+  } catch (error) {
+    console.error('Bad MQTT message:', error)
+  }
+})
 
   client.on('error', (err) => {
     mqttStatus.value = 'Error: ' + err.message
