@@ -211,7 +211,7 @@ const mqttStatus = ref('Connecting...')
 const mqttError = computed(() => {
   if (mqttStatus.value == 'Connected') return null
   if (mqttStatus.value == 'Connecting...') return null //cause not an error yet
-  return 'MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.'
+  return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
 const STALE_THRESHOLD = 10_000 //becomes stale if there is no message for 10s
@@ -248,7 +248,7 @@ let client = null
 
 onMounted(() => {
   // WebSockets port 8000 — browsers can't use TCP port 1883
-  client = mqtt.connect('ws://broker.hivemq.com:8000/mqtt')
+  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
 
   client.on('connect', () => {
     mqttStatus.value = 'Connected'
@@ -261,8 +261,8 @@ onMounted(() => {
       sensorData.value = {
         loudness: data.loudness,
         motion: data.motion === 1 ? 'Detected' : 'Clear',
-        temperature: data.temperature.toFixed(1),
-        humidity: data.humidity.toFixed(1),
+        temperature: Number(data.temperature.toFixed(1)),
+        humidity: Number(data.humidity.toFixed(1)),
         flame: data.flame === 1 ? 'Detected' : 'Clear',
       }
       lastMessageAt.value = Date.now()
@@ -285,9 +285,6 @@ onMounted(() => {
 })
 
 //Alarm logic----------------------------------------------------------
-function changeState() {
-  isArmed.value = !isArmed.value
-}
 
 const isSensorEnabled = (id) => settings.sensors.find((s) => s.id === id)?.enabled
 
