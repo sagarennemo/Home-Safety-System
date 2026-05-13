@@ -154,7 +154,7 @@ void loop() {
   float temperature = dht.readTemperature();
 
   // TFT display
-  tft.fillRect(20, 50, 280, 120, TFT_BLACK);
+  tft.fillRect(20, 50, 280, 180, TFT_BLACK);
   tft.setCursor(20, 50);
   tft.print("Loudness: ");
   tft.print(loudness);
@@ -189,10 +189,14 @@ void loop() {
   
   // System State Determination
 
-  if ((flame == 1) || (motion == HIGH) || (loudness >= 200) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
-    currentState = ALARM;
-  } else if ((temperature > 40 || temperature < 10 || humidity > 60 || humidity < 10) || (loudness >= 120)) {
-    currentState = WARNING;
+  if (isArmed) { 
+    if ((flame == 1) || (motion == HIGH) || (loudness >= 200) || (temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)) {
+      currentState = ALARM;
+    } else if ((temperature > 40 || temperature < 10 || humidity > 60 || humidity < 10) || (loudness >= 120)) {
+      currentState = WARNING;
+    } else {
+    currentState = NORMAL;
+  }
   } else {
     currentState = NORMAL;
   }
