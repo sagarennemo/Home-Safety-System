@@ -39,16 +39,16 @@
                   type="checkbox"
                   :id="sensor.name"
                   :checked="sensor.enabled"
-                  @click.prevent="((pendingSensor = sensor), (isOpen = true))"
+                  @click.prevent="((pendingSensor = sensor), popUpMessage(), (isOpen = true))"
                 />
               </label>
             </li>
           </ul>
         </div>
-        <button class="btn-disarm" @click="isOpen = true">DISARM</button>
+        <button class="btn-disarm" @click="(popUpMessage(), (isOpen = true))">DISARM</button>
       </div>
       <div v-else>
-        <button class="btn-arm" @click="isOpen = true">ARM</button>
+        <button class="btn-arm" @click="(popUpMessage(), (isOpen = true))">ARM</button>
         <div class="disarmed-box">
           <p id="disarmed">DISARMED</p>
           <ul>
@@ -77,8 +77,11 @@
           <img class="icon" src="/img/lock.svg" />
           <h3>Sound</h3>
         </div>
-        <p >{{ sensorData.loudness }}</p>
-        <p v-if="isInactive.loudness">Value has been stale for {{ Math.floor((now - lastChange.loudness.value)/60000) }} mins</p>
+        <p>{{ sensorData.loudness }}</p>
+        <p v-if="isInactive.loudness">
+          Value has been stale for
+          {{ Math.floor((now - lastChange.loudness.value) / 60000) }} mins
+        </p>
       </div>
 
       <div class="box" :class="{ flame: isAlarmTriggered.includes('flame') }">
@@ -103,8 +106,11 @@
           <img class="icon" src="/img/temp_icon.svg" />
           <h3>Temperature</h3>
         </div>
-        <p :class="{ inactive: isInactive.temperature }">{{ sensorData.temperature }} °C</p>
-        <p v-if="isInactive.temperature">Value has been stale for {{ Math.floor((now - lastChange.temperature.value)/60000) }} mins</p>
+        <p :class="{ inactive: isInactive.temperature }">{{ sensorData.temperature }}</p>
+        <p v-if="isInactive.temperature">
+          Value has been stale for
+          {{ Math.floor((now - lastChange.temperature.value) / 60000) }} mins
+        </p>
       </div>
 
       <div
@@ -118,8 +124,11 @@
           <img class="icon" src="/img/humidity_icon.svg" />
           <h3>Humidity</h3>
         </div>
-        <p :class="{ inactive: isInactive.humidity }">{{ sensorData.humidity }} %</p>
-        <p v-if="isInactive.humidity">Value has been stale for {{ Math.floor((now - lastChange.humidity.value)/60000) }} mins</p>
+        <p :class="{ inactive: isInactive.humidity }">{{ sensorData.humidity }}</p>
+        <p v-if="isInactive.humidity">
+          Value has been stale for
+          {{ Math.floor((now - lastChange.humidity.value) / 60000) }} mins
+        </p>
       </div>
     </div>
 
@@ -134,7 +143,7 @@
     <teleport to="body">
       <div class="modal-bg" v-if="isOpen">
         <div class="modal">
-          <p>Enter Pin to {{ settings.isArmed ? 'disarm' : 'arm' }} the system</p>
+          <p>{{ modal_message }}</p>
           <form @submit.prevent="confirm">
             <input
               id="pin"
@@ -176,8 +185,19 @@ const settings = useSettingsStore()
 const auth = useAuthStore()
 const isOpen = ref(false)
 const pendingSensor = ref(null)
+const modal_message = ref('')
 const pinInput = ref('')
 const errorMessage = ref('')
+
+function popUpMessage() {
+  if (pendingSensor.value) {
+    modal_message.value = `Enter your pin to ${
+      pendingSensor.value.enabled ? 'deactivate' : 'activate'
+    } the ${pendingSensor.value.name}`
+  } else {
+    modal_message.value = `Enter your pin to ${settings.isArmed ? 'disarm' : 'arm'} the system`
+  }
+}
 
 function confirm() {
   if (pinInput.value === auth.pin) {
@@ -188,9 +208,22 @@ function confirm() {
           pendingSensor.value.enabled ? 'activated' : 'deactivated'
         }`,
       )
+      if (client) {
+        client.publish(
+          `home/vue/${pendingSensor.value.id}`,
+          pendingSensor.value.enabled ? 'on' : 'off',
+          { retain: true, qos: 1 },
+        )
+      }
       pendingSensor.value = null
     } else {
       settings.changeState()
+      if (client) {
+        client.publish(`home/vue/commands`, settings.isArmed ? 'armed' : 'disarmed', {
+          retain: true,
+          qos: 1,
+        })
+      }
     }
     isOpen.value = false
     pinInput.value = ''
@@ -257,7 +290,7 @@ const previousValues = {
   temperature: null,
   humidity: null,
   loudness: null,
-  motion: null
+  motion: null,
 }
 
 const isInactive = ref({
@@ -272,7 +305,6 @@ let nowTimer = null
 let inactivityTimer = null
 
 onMounted(() => {
-
   nowTimer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
@@ -280,15 +312,11 @@ onMounted(() => {
   inactivityTimer = setInterval(() => {
     const now = Date.now()
 
-    isInactive.value.temperature =
-      now - lastChange.temperature.value > INACTIVE_LIMIT
+    isInactive.value.temperature = now - lastChange.temperature.value > INACTIVE_LIMIT
 
-    isInactive.value.humidity =
-      now - lastChange.humidity.value > INACTIVE_LIMIT
+    isInactive.value.humidity = now - lastChange.humidity.value > INACTIVE_LIMIT
 
-    isInactive.value.loudness =
-      now - lastChange.loudness.value > INACTIVE_LIMIT
-
+    isInactive.value.loudness = now - lastChange.loudness.value > INACTIVE_LIMIT
   }, 1000)
 })
 
@@ -308,48 +336,63 @@ onMounted(() => {
   client.on('connect', () => {
     mqttStatus.value = 'Connected'
     client.subscribe('home/wio/sensors')
+    client.subscribe('home/wio/state')
+    client.subscribe('home/wio/sensorstate/+')
+
+    client.publish(`home/vue/commands`, settings.isArmed ? 'armed' : 'disarmed', {
+      retain: true,
+      qos: 1,
+    })
+    settings.sensors.forEach((sensor) => {
+      client.publish(`home/vue/${sensor.id}`, sensor.enabled ? 'on' : 'off', {
+        retain: true,
+        qos: 1,
+      })
+    })
   })
 
   client.on('message', (topic, message) => {
-  try {
-    const data = JSON.parse(message.toString())
-
-    // LOUDNESS
-    if (data.loudness !== previousValues.loudness) {
-      previousValues.loudness = data.loudness
-      lastChange.loudness.value = Date.now()
+    if (topic === 'home/wio/state') {
+      settings.isArmed = message.toString() === 'armed'
+      return
     }
-    sensorData.value.loudness = data.loudness
-
-    // MOTION
-    const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
-    sensorData.value.motion = motionValue
-
-    // TEMPERATURE
-    const temp = data.temperature.toFixed(1)
-    if (temp !== previousValues.temperature) {
-      previousValues.temperature = temp
-      lastChange.temperature.value = Date.now()
+    if (topic.startsWith('home/wio/sensorstate/')) {
+      const sensorId = topic.split('/').pop() // gets 'motion', 'flame' etc.
+      const sensor = settings.sensors.find((s) => s.id === sensorId)
+      if (sensor) {
+        sensor.enabled = message.toString() === 'on'
+      }
+      return
     }
-    sensorData.value.temperature = temp
+    try {
+      const data = JSON.parse(message.toString())
 
-    // HUMIDITY
-    const hum = data.humidity.toFixed(1)
-    if (hum !== previousValues.humidity) {
-      previousValues.humidity = hum
-      lastChange.humidity.value = Date.now()
+      sensorData.value.loudness = data.loudness
+
+      const motionValue =
+        data.motion === 'disabled' ? 'Disabled' : data.motion === 1 ? 'Detected' : 'Clear'
+
+      sensorData.value.motion = motionValue
+
+      const temp =
+        data.temperature === 'disabled' ? 'Disabled' : data.temperature.toFixed(1) + ' °C'
+
+      sensorData.value.temperature = temp
+
+      const hum = data.humidity === 'disabled' ? 'Disabled' : data.humidity.toFixed(1) + ' %'
+
+      sensorData.value.humidity = hum
+
+      const flameValue =
+        data.flame === 'disabled' ? 'Disabled' : data.flame === 1 ? 'Detected' : 'Clear'
+
+      sensorData.value.flame = flameValue
+
+      lastMessageAt.value = now
+    } catch (error) {
+      console.error('Bad MQTT message:', error)
     }
-    sensorData.value.humidity = hum
-
-    // FLAME
-    const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
-    sensorData.value.flame = flameValue
-
-    lastMessageAt.value = now
-  } catch (error) {
-    console.error('Bad MQTT message:', error)
-  }
-})
+  })
 
   client.on('error', (err) => {
     mqttStatus.value = 'Error: ' + err.message
@@ -373,7 +416,7 @@ const isAlarmTriggered = computed(() => {
 
   const alarms = []
 
-  if (isSensorEnabled('temp and hum')) {
+  if (isSensorEnabled('temp_and_hum')) {
     if (sensorData.value.temperature > settings.maxTemp) alarms.push('heat')
 
     if (sensorData.value.temperature < settings.minTemp) alarms.push('cold')
