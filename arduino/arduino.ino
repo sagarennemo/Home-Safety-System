@@ -325,11 +325,11 @@ void loop() {
   }
   // JSON
   String payload = "{";
-  payload += "\"loudness\":" + (systemArmed && loudnessEnabled ? String(loudness) : "\"disabled\"") + ",";
+  payload += "\"loudness\":" + (systemArmed && loudnessEnabled ? String(loudness) : "\"Disabled\"") + ",";
   payload += "\"motion\":" + (systemArmed && motionEnabled ? String(motion) : "\"disabled\"") + ",";
   payload += "\"temperature\":" + (systemArmed && tempAndHumEnabled ? String(temperature) : "\"disabled\"") + ",";
   payload += "\"humidity\":" + (systemArmed && tempAndHumEnabled ? String(humidity) : "\"disabled\"") + ",";
-  payload += "\"flame\":"  + (flameEnabled ? String(flame) : "\"disabled\"") + ",";
+  payload += "\"flame\":"  + (systemArmed && flameEnabled ? String(flame) : "\"disabled\"") + ",";
   payload += "\"armed\":"  + String(systemArmed ? "true" : "false");
   payload += "}";
 
