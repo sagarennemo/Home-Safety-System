@@ -80,7 +80,7 @@
         <p>{{ sensorData.loudness }}</p>
         <p v-if="isInactive.loudness">
           Value has been stale for
-          {{ Math.floor((now - lastChange.loudness.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.loudness.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
 
@@ -109,7 +109,7 @@
         <p :class="{ inactive: isInactive.temperature }">{{ sensorData.temperature }}</p>
         <p v-if="isInactive.temperature">
           Value has been stale for
-          {{ Math.floor((now - lastChange.temperature.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.temperature.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
 
@@ -127,7 +127,7 @@
         <p :class="{ inactive: isInactive.humidity }">{{ sensorData.humidity }}</p>
         <p v-if="isInactive.humidity">
           Value has been stale for
-          {{ Math.floor((now - lastChange.humidity.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.humidity.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
     </div>
