@@ -37,6 +37,10 @@ const char* password = "Angelica";
 
 MQTTClient mqttClient(256);
 
+// Arm/disarm state + debounce tracking
+bool isArmed = false;
+bool lastButtonState = HIGH;
+
 // Error display
 void logError(const char* message) {
   Serial.println(message);
@@ -97,6 +101,7 @@ void setup() {
   pinMode(motionPin, INPUT);
   pinMode(WIO_BUZZER, OUTPUT);
   pinMode(flamePin, INPUT);
+  pinMode(WIO_KEY_A, INPUT_PULLUP);
 
 //Starts DHT11 Sensor(temp&hum)
   dht.begin();
@@ -134,6 +139,13 @@ void loop() {
   mqttClient.loop();
   mqttReconnect();
 
+  bool currentButtonState = digitalRead(WIO_KEY_A);
+  if (lastButtonState == HIGH && currentButtonState == LOW) {
+    isArmed = !isArmed;
+    mqttClient.publish("home/wio/armed", isArmed ? "true" : "false");
+  }
+  lastButtonState = currentButtonState;
+
   // Sensor reading logic
   loudness = analogRead(loudnessPin);
   int motion = digitalRead(motionPin);
@@ -167,6 +179,12 @@ void loop() {
   tft.setCursor (20, 170);
   tft.print("Flame: ");
   tft.print(flame);
+
+  tft.setCursor(20, 200);
+  tft.setTextColor(isArmed ? TFT_RED : TFT_GREEN, TFT_BLACK);
+  tft.print("Armed: ");
+  tft.print(isArmed ? "YES" : "NO");
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
 
   
   // System State Determination
@@ -203,6 +221,7 @@ void loop() {
   payload += "\"temperature\":" + String(temperature) + ",";
   payload += "\"humidity\":" + String(humidity) + ",";
   payload += "\"flame\":" + String(flame);
+  payload += ",\"armed\":" + String(isArmed ? "true" : "false");
   payload += "}";
 
 
