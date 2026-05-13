@@ -250,7 +250,7 @@ const mqttError = computed(() => {
   return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
-const STALE_THRESHOLD = 5 * 60 * 1000 //becomes stale if there is no message for 5 mins
+const STALE_THRESHOLD = 2 * 60 * 1000 //becomes stale if there is no message for 2 mins
 const lastMessageAt = ref(null) //keeping a timestamp here of the last received message
 const now = ref(Date.now())
 let timer = null //in order to update "now" every second
@@ -299,7 +299,7 @@ const isInactive = ref({
   loudness: false,
 })
 
-const INACTIVE_LIMIT = 5 * 60 * 1000
+const INACTIVE_LIMIT = 12 * 60 * 60 * 1000 // 12 hours stale value
 
 let nowTimer = null
 let inactivityTimer = null
@@ -367,6 +367,11 @@ onMounted(() => {
     try {
       const data = JSON.parse(message.toString())
 
+      if (data.loudness !== previousValues.loudness) {
+      previousValues.loudness = data.loudness
+      lastChange.loudness.value = Date.now()
+      }
+
       sensorData.value.loudness = data.loudness
 
       const motionValue =
@@ -376,11 +381,17 @@ onMounted(() => {
 
       const temp =
         data.temperature === 'disabled' ? 'Disabled' : data.temperature.toFixed(1) + ' °C'
-
+      if (temp !== previousValues.temperature) {
+      previousValues.temperature = temp
+      lastChange.temperature.value = Date.now()
+    }
       sensorData.value.temperature = temp
 
       const hum = data.humidity === 'disabled' ? 'Disabled' : data.humidity.toFixed(1) + ' %'
-
+      if (hum !== previousValues.humidity) {
+      previousValues.humidity = hum
+      lastChange.humidity.value = Date.now()
+      }
       sensorData.value.humidity = hum
 
       const flameValue =
