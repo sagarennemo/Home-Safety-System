@@ -10,7 +10,7 @@ export const useSettingsStore = defineStore(
       { id: 'motion', name: 'Motion detector', enabled: true },
       { id: 'flame', name: 'Flame sensor', enabled: true },
       { id: 'sound', name: 'Sound sensor', enabled: true },
-      { id: 'temp and hum', name: 'Temperature and Humidity sensor', enabled: true },
+      { id: 'temp_and_hum', name: 'Temperature and Humidity sensor', enabled: true },
     ])
 
     const maxTemp = ref(40)
