@@ -327,6 +327,7 @@ void loop() {
   payload += "\"temperature\":" + (systemArmed && tempAndHumEnabled ? String(temperature) : "\"disabled\"") + ",";
   payload += "\"humidity\":" + (systemArmed && tempAndHumEnabled ? String(humidity) : "\"disabled\"") + ",";
   payload += "\"flame\":" + (systemArmed && flameEnabled ? String(flame) : "\"disabled\"");
+  payload += ",\"armed\":" + String(systemArmed ? "true" : "false");
   payload += "}";
 
 // Publish
