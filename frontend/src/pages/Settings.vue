@@ -8,7 +8,7 @@
     </nav>
 
     <div class="setting-box">
-      <h2>Settings</h2>
+      <h1>Settings</h1>
     </div>
 
     <div class="box1">
@@ -39,6 +39,14 @@
             <button @click="info = true">
                 <img class="info-btn" src="/img/info.png" />
             </button>
+        </h3>
+      </div>
+    </div>
+    <div class="box1">
+      <div class="box2">
+        <h2>Stale sensor</h2>
+        <h3>Limit:
+          <input v-model="temporary.INACTIVE_LIMIT" type="number" /> hours
         </h3>
       </div>
     </div>
@@ -117,7 +125,8 @@ const temporary = reactive({
   minTemp: settings.minTemp,
   maxHum: settings.maxHum,
   minHum: settings.minHum,
-  maxNoise: settings.maxNoise
+  maxNoise: settings.maxNoise,
+  INACTIVE_LIMIT: settings.INACTIVE_LIMIT
 
 })
 
@@ -129,6 +138,7 @@ function confirm() {
     settings.maxHum = temporary.maxHum
     settings.minHum = temporary.minHum
     settings.maxNoise = temporary.maxNoise
+    settings.INACTIVE_LIMIT = temporary.INACTIVE_LIMIT
 
     const payload = {
       thresholds: {

@@ -299,8 +299,6 @@ const isInactive = ref({
   loudness: false,
 })
 
-const INACTIVE_LIMIT = 12 * 60 * 60 * 1000 // 12 hours stale value
-
 let nowTimer = null
 let inactivityTimer = null
 
@@ -312,11 +310,12 @@ onMounted(() => {
   inactivityTimer = setInterval(() => {
     const now = Date.now()
 
-    isInactive.value.temperature = now - lastChange.temperature.value > INACTIVE_LIMIT
+    // Hour input * milliseconcs
+    isInactive.value.temperature = now - lastChange.temperature.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000) 
 
-    isInactive.value.humidity = now - lastChange.humidity.value > INACTIVE_LIMIT
+    isInactive.value.humidity = now - lastChange.humidity.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
 
-    isInactive.value.loudness = now - lastChange.loudness.value > INACTIVE_LIMIT
+    isInactive.value.loudness = now - lastChange.loudness.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
   }, 1000)
 })
 
