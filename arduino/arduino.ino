@@ -6,10 +6,13 @@
 #include <rpcWiFi.h>
 #include <WiFiClient.h>
 #include <MQTTClient.h>
+#include <ArduinoJson.h>
 
 WiFiClient net;
 TFT_eSPI tft;
 
+//==========================Topics===============================
+const char* TOPIC_CONFIG = "home/wio/config";
 
 //SENSOR PINS
 int loudness;
@@ -27,19 +30,89 @@ SystemState currentState = NORMAL;
 #define DHTTYPE DHT11
 DHT dht(DHTPIN, DHTTYPE);
 
+//Default thresholds
+float maxTemp = 40;
+float minTemp = 10;
+float maxHum = 60;
+float minHum = 10;
+int maxNoise = 150;
 
-//WiFi
-const char* ssid = "Zaria";// here you must add your own hotspot name and password in the line below
-const char* password = "Angelica";
+// Will be overridden by vue on connect
+bool systemArmed = true;
 
+bool loudnessEnabled = true;
+bool motionEnabled = true;
+bool flameEnabled = true;
+bool tempAndHumEnabled = true;
 
 // MQTT over WebSockets
-
 MQTTClient mqttClient(256);
 
-// Arm/disarm state + debounce tracking
-bool isArmed = false;
-bool lastButtonState = HIGH;
+void handleConfig(String payload) {
+
+  Serial.println("Parsing config...");
+
+  StaticJsonDocument<256> doc;
+  DeserializationError error = deserializeJson(doc, payload);
+
+  if (error) {
+    Serial.println("JSON parse failed");
+    return;
+  }
+
+  maxTemp = doc["thresholds"]["maxTemp"] | 40;
+  minTemp = doc["thresholds"]["minTemp"] | 10;
+  maxHum  = doc["thresholds"]["maxHum"]  | 60;
+  minHum  = doc["thresholds"]["minHum"]  | 10;
+  maxNoise = doc["thresholds"]["maxNoise"] | 150;
+
+  Serial.println("Updated thresholds:");
+  Serial.println(maxTemp);
+  Serial.println(minTemp);
+  Serial.println(maxHum);
+  Serial.println(minHum);
+  Serial.println(maxNoise);
+}
+
+void onMessage(String &topic, String &payload) {
+
+  Serial.println("=== MQTT MESSAGE RECEIVED ===");
+  Serial.print("Topic: ");
+  Serial.println(topic);
+
+  Serial.print("Payload: ");
+  Serial.println(payload);
+
+  if (topic == TOPIC_CONFIG) {
+    handleConfig(payload);
+  }
+  if (topic == "home/vue/commands") {
+    systemArmed = (payload == "armed");
+    mqttClient.publish("home/wio/state", systemArmed ? "armed" : "disarmed");
+  }
+  if (topic == "home/vue/motion") {
+    motionEnabled = (payload == "on");
+    mqttClient.publish("home/wio/sensorstate/motion", motionEnabled ? "on" : "off");
+  }
+  if (topic == "home/vue/sound") {
+    loudnessEnabled = (payload == "on");
+    mqttClient.publish("home/wio/sensorstate/sound", loudnessEnabled ? "on" : "off");
+  }
+  if (topic == "home/vue/flame") {
+    flameEnabled = (payload == "on");
+    mqttClient.publish("home/wio/sensorstate/flame", flameEnabled ? "on" : "off");
+  }
+  if (topic == "home/vue/temp_and_hum") {
+    tempAndHumEnabled = (payload == "on");
+    mqttClient.publish("home/wio/sensorstate/temp_and_hum", tempAndHumEnabled ? "on" : "off");
+  }
+}
+
+
+//WiFi
+const char* ssid = "iPhone";// here you must add your own hotspot name and password in the line below
+const char* password = "Twiggy92";
+
 
 // Error display
 void logError(const char* message) {
@@ -58,18 +131,29 @@ void logError(const char* message) {
 
 //Mqtt reconnecting connection error handling
 void mqttReconnect() {
-  if (!mqttClient.connected()) {
-    Serial.println("MQTT: reconnecting...");
 
+  if (!mqttClient.connected()) {
+
+    Serial.println("MQTT reconnecting...");
 
     if (mqttClient.connect("wio-client-123")) {
+
       Serial.println("MQTT connected!");
+
+      bool subOK = mqttClient.subscribe(TOPIC_CONFIG);
+      bool subVue = mqttClient.subscribe("home/vue/+");
+      Serial.print("Subscribe result: ");
+      Serial.println(subOK ? "SUCCESS" : "FAILED");
+      Serial.println(subVue ? "SUCCESS" : "FAILED");
+
+
     } else {
-      Serial.print("Failed, error: ");
+      Serial.print("MQTT failed, error: ");
       Serial.println(mqttClient.lastError());
     }
   }
 }
+
 // "helper" for speaker tone, cause tone() did not work
 void playTone(int pin, int frequency, int durationMs) {
   long halfPeriod = 1000000L / frequency / 2;  // microseconds, for duration of the sound
@@ -81,7 +165,6 @@ void playTone(int pin, int frequency, int durationMs) {
     delayMicroseconds(halfPeriod);
   }
 }
-
 
 void setup() {
 
@@ -104,7 +187,9 @@ void setup() {
   pinMode(WIO_KEY_A, INPUT_PULLUP);
 
 //Starts DHT11 Sensor(temp&hum)
-  dht.begin();
+  dht.begin(); 
+  
+
 
 
 // WiFi
@@ -130,12 +215,18 @@ void setup() {
   }
 
   mqttClient.begin("broker.hivemq.com", 1883, net);
+  mqttClient.onMessage(onMessage);
   mqttReconnect();
 }
 
 void loop() {
   // To keep the mqtt and websockets
-  
+  int loudness;
+  int motion;
+  int flame;
+  float temperature;
+  float humidity;
+
   mqttClient.loop();
   mqttReconnect();
 
@@ -147,38 +238,48 @@ void loop() {
   lastButtonState = currentButtonState;
 
   // Sensor reading logic
-  loudness = analogRead(loudnessPin);
-  int motion = digitalRead(motionPin);
-  int flame = digitalRead(flamePin);
-  float humidity = dht.readHumidity();
-  float temperature = dht.readTemperature();
+  if (loudnessEnabled){
+    loudness = analogRead(loudnessPin);
+  }
+  if (motionEnabled){
+    motion = digitalRead(motionPin);
+  }
+  if (flameEnabled){
+    flame = digitalRead(flamePin);
+  }
+
+  if (tempAndHumEnabled){
+    humidity = dht.readHumidity();
+    temperature = dht.readTemperature();
+  }
+
 
   // TFT display
   tft.fillRect(20, 50, 280, 180, TFT_BLACK);
   tft.setCursor(20, 50);
   tft.print("Loudness: ");
-  tft.print(loudness);
+  tft.print(loudnessEnabled ? String(loudness) : "Disabled");
 
 
   tft.setCursor(20, 80);
   tft.print("Motion: ");
-  tft.print(motion);
-
+  tft.print(motionEnabled ? String(motion) : "Disabled");
 
   tft.setCursor(20, 110);
   tft.print("Temp: ");
-  tft.print(temperature);
-  tft.print(" C");
+  tft.print(tempAndHumEnabled ? String(temperature) : "Disabled");
+  tft.print(tempAndHumEnabled ? " C" : "");
 
 
   tft.setCursor(20, 140);
   tft.print("Humidity: ");
-  tft.print(humidity);
-  tft.print(" %");
+  tft.print(tempAndHumEnabled ? String(humidity) : "Disabled");
+  tft.print(tempAndHumEnabled ? " %" : "");
 
-  tft.setCursor (20, 170);
+
+  tft.setCursor(20, 170);
   tft.print("Flame: ");
-  tft.print(flame);
+  tft.print(flameEnabled ? String(flame) : "Disabled");
 
   tft.setCursor(20, 200);
   tft.setTextColor(isArmed ? TFT_RED : TFT_GREEN, TFT_BLACK);
@@ -202,43 +303,40 @@ void loop() {
   }
 
   // Respond to state
-  if (currentState == ALARM) {
-    digitalWrite(redLedPin, HIGH);
-    playTone(speakerPin, 3000, 1000);
-    playTone(speakerPin, 1000, 50);
-  } else if (currentState == WARNING) {
-    digitalWrite(redLedPin, HIGH);
-    analogWrite(WIO_BUZZER, 128);
-    delay(50);
-    analogWrite(WIO_BUZZER, 0);
-    digitalWrite(redLedPin, LOW);
-  } else {
-    digitalWrite(redLedPin, LOW);
-    analogWrite(WIO_BUZZER, 0);
-    digitalWrite(speakerPin, LOW);
+  if (systemArmed){
+    if (currentState == ALARM) {
+      digitalWrite(redLedPin, HIGH);
+      playTone(speakerPin, 3000, 1000);
+      playTone(speakerPin, 1000, 50);
+    } else if (currentState == WARNING) {
+      digitalWrite(redLedPin, HIGH);
+      analogWrite(WIO_BUZZER, 128);
+      delay(50);
+      analogWrite(WIO_BUZZER, 0);
+      digitalWrite(redLedPin, LOW);
+    } else {
+      digitalWrite(redLedPin, LOW);
+      analogWrite(WIO_BUZZER, 0);
+      digitalWrite(speakerPin, LOW);
+    }
   }
-  
   // JSON
   String payload = "{";
-  payload += "\"loudness\":" + String(loudness) + ",";
-  payload += "\"motion\":" + String(motion) + ",";
-  payload += "\"temperature\":" + String(temperature) + ",";
-  payload += "\"humidity\":" + String(humidity) + ",";
-  payload += "\"flame\":" + String(flame);
-  payload += ",\"armed\":" + String(isArmed ? "true" : "false");
+  payload += "\"loudness\":" + (systemArmed && loudnessEnabled ? String(loudness) : "\"disabled\"") + ",";
+  payload += "\"motion\":" + (systemArmed && motionEnabled ? String(motion) : "\"disabled\"") + ",";
+  payload += "\"temperature\":" + (systemArmed && tempAndHumEnabled ? String(temperature) : "\"disabled\"") + ",";
+  payload += "\"humidity\":" + (systemArmed && tempAndHumEnabled ? String(humidity) : "\"disabled\"") + ",";
+  payload += "\"flame\":" + (systemArmed && flameEnabled ? String(flame) : "\"disabled\"");
   payload += "}";
 
+// Publish
+bool ok = mqttClient.publish("home/wio/sensors", payload);
 
-  // Publish
-  bool ok = mqttClient.publish("home/wio/sensors", payload);
+Serial.print("Publish: ");
+Serial.println(ok ? "SUCCESS" : "FAIL");
+
+Serial.println(payload);
+
   
-
-  if (!ok) {
-    logError("MQTT ERROR: publish failed");
-  }
-
-  
-  delay(200);
+  delay(1000);
 }
-
-
