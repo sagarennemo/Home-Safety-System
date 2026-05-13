@@ -92,13 +92,7 @@
       </div>
     </div>
 
-    <section class="activity">
-      <h3>Activity</h3>
-      <div v-for="log in settings.activity" :key="log.time" class="activity-log">
-        <p>{{ log.message }}</p>
-        <p>{{ log.time }}</p>
-      </div>
-    </section>
+    <EventHistory :activity="settings.activity" />
   </main>
 </template>
 
@@ -107,6 +101,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import mqtt from 'mqtt'
 import AlarmControl from './components/AlarmControl.vue'
+import EventHistory from './components/EventHistory.vue'
 
 const settings = useSettingsStore()
 
@@ -128,7 +123,7 @@ const mqttError = computed(() => {
   return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
-const STALE_THRESHOLD = 5 * 60 * 1000
+const STALE_THRESHOLD = 5 * 60 * 1000 //becomes stale if there is no message for 5 mins
 const lastMessageAt = ref(null)
 const now = ref(Date.now())
 
@@ -232,21 +227,39 @@ onMounted(() => {
     try {
       const data = JSON.parse(message.toString())
 
+      // LOUDNESS
+      if (data.loudness !== previousValues.loudness) {
+        previousValues.loudness = data.loudness
+        lastChange.loudness.value = Date.now()
+      }
+
       sensorData.value.loudness = data.loudness
 
-      sensorData.value.motion =
-        data.motion === 'disabled' ? 'Disabled' : data.motion === 1 ? 'Detected' : 'Clear'
+      // MOTION
+      const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
+      sensorData.value.motion = motionValue
 
-      sensorData.value.temperature =
-        data.temperature === 'disabled' ? 'Disabled' : data.temperature.toFixed(1) + ' °C'
+      // TEMPERATURE
+      const temp = data.temperature.toFixed(1)
+      if (temp !== previousValues.temperature) {
+        previousValues.temperature = temp
+        lastChange.temperature.value = Date.now()
+      }
+      sensorData.value.temperature = temp
 
-      sensorData.value.humidity =
-        data.humidity === 'disabled' ? 'Disabled' : data.humidity.toFixed(1) + ' %'
+      // HUMIDITY
+      const hum = data.humidity.toFixed(1)
+      if (hum !== previousValues.humidity) {
+        previousValues.humidity = hum
+        lastChange.humidity.value = Date.now()
+      }
+      sensorData.value.humidity = hum
 
-      sensorData.value.flame =
-        data.flame === 'disabled' ? 'Disabled' : data.flame === 1 ? 'Detected' : 'Clear'
+      // FLAME
+      const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
+      sensorData.value.flame = flameValue
 
-      lastMessageAt.value = Date.now()
+      lastMessageAt.value = now
     } catch (error) {
       console.error('Bad MQTT message:', error)
     }
@@ -406,30 +419,5 @@ onUnmounted(() => {
 .icon {
   width: 28px;
   height: 28px;
-}
-
-.activity {
-  width: 100%;
-  max-width: 900px;
-  background: #eeeeee;
-  box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
-  padding: 20px;
-  border-radius: 10px;
-  margin-top: 25px;
-  min-height: 150px;
-}
-
-.activity h3 {
-  margin-bottom: 10px;
-  color: #333;
-}
-
-.activity-log {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  color: #333;
-  font-weight: 370;
-  border-bottom: 0.5px solid #a8a3a3;
 }
 </style>
