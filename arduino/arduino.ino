@@ -15,12 +15,18 @@ TFT_eSPI tft;
 const char* TOPIC_CONFIG = "home/wio/config";
 
 //SENSOR PINS
-int loudness;
 int speakerPin = D6;
 int loudnessPin = A0;
 int motionPin = D5;
 int flamePin = D3;
 int redLedPin = D7;
+
+// Sensor values (globals so they persist between loop iterations)
+int loudness = 0;
+int motion = 0;
+int flame = 0;
+float temperature = 0.0;
+float humidity = 0.0;
 
 enum SystemState { NORMAL, WARNING, ALARM };
 SystemState currentState = NORMAL;
@@ -38,12 +44,12 @@ float minHum = 10;
 int maxNoise = 150;
 
 // Will be overridden by vue on connect
-bool systemArmed = true;
-
 bool loudnessEnabled = true;
 bool motionEnabled = true;
 bool flameEnabled = true;
 bool tempAndHumEnabled = true;
+bool systemArmed = false;
+bool lastButtonState = HIGH;
 
 // MQTT over WebSockets
 MQTTClient mqttClient(256);
@@ -110,8 +116,8 @@ void onMessage(String &topic, String &payload) {
 
 
 //WiFi
-const char* ssid = "iPhone";// here you must add your own hotspot name and password in the line below
-const char* password = "Twiggy92";
+const char* ssid = "Zaria";// here you must add your own hotspot name and password in the line below
+const char* password = "Angelica";
 
 
 // Error display
@@ -184,6 +190,7 @@ void setup() {
   pinMode(motionPin, INPUT);
   pinMode(WIO_BUZZER, OUTPUT);
   pinMode(flamePin, INPUT);
+  pinMode(WIO_KEY_A, INPUT_PULLUP);
 
 //Starts DHT11 Sensor(temp&hum)
   dht.begin(); 
@@ -220,14 +227,18 @@ void setup() {
 
 void loop() {
   // To keep the mqtt and websockets
-  int loudness;
-  int motion;
-  int flame;
-  float temperature;
-  float humidity;
 
   mqttClient.loop();
   mqttReconnect();
+
+  bool currentButtonState = digitalRead(WIO_KEY_A);
+
+  if (lastButtonState == HIGH && currentButtonState == LOW) {
+    systemArmed = !systemArmed;
+    mqttClient.publish("home/wio/state", systemArmed ? "armed" : "disarmed");
+  }
+  lastButtonState = currentButtonState;
+
 
   // Sensor reading logic
   if (loudnessEnabled){
@@ -247,7 +258,7 @@ void loop() {
 
 
   // TFT display
-  tft.fillRect(20, 50, 280, 140, TFT_BLACK);
+  tft.fillRect(20, 50, 280, 180, TFT_BLACK);
   tft.setCursor(20, 50);
   tft.print("Loudness: ");
   tft.print(loudnessEnabled ? String(loudness) : "Disabled");
@@ -273,16 +284,25 @@ void loop() {
   tft.print("Flame: ");
   tft.print(flameEnabled ? String(flame) : "Disabled");
 
-      
+  tft.setCursor(20, 200);
+  tft.setTextColor(systemArmed ? TFT_RED : TFT_GREEN, TFT_BLACK);
+  tft.print("Armed: ");
+  tft.print(systemArmed ? "YES" : "NO");
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+
+  
   // System State Determination
-  if (systemArmed){
-    if ((flameEnabled && flame == 1) || (motionEnabled && motion == HIGH) || (loudnessEnabled && loudness >= 200) ||(tempAndHumEnabled && ((temperature > 50 || temperature < 5) || (humidity > 70 || humidity < 5)))) {
+
+  if (systemArmed) { 
+    if ((flameEnabled && flame == 1) || (motionEnabled && motion == HIGH) || (loudnessEnabled && loudness >= 200) || (tempAndHumEnabled && (temperature > 50 || temperature < 5)) || (tempAndHumEnabled && (humidity > 70 || humidity < 5))) {
       currentState = ALARM;
-    } else if ((tempAndHumEnabled && ((temperature > maxTemp || temperature < minTemp || humidity > maxHum || humidity < minHum) || (loudness >= maxNoise)))) {
+    } else if ((tempAndHumEnabled && (temperature > 40 || temperature < 10)) || (tempAndHumEnabled && (humidity > 60 || humidity < 10)) || (loudnessEnabled && loudness >= 120)) {
       currentState = WARNING;
     } else {
-      currentState = NORMAL;
-    }
+    currentState = NORMAL;
+  }
+  } else {
+    currentState = NORMAL;
   }
 
   // Respond to state
@@ -305,11 +325,12 @@ void loop() {
   }
   // JSON
   String payload = "{";
-  payload += "\"loudness\":" + (systemArmed && loudnessEnabled ? String(loudness) : "\"disabled\"") + ",";
+  payload += "\"loudness\":" + (systemArmed && loudnessEnabled ? String(loudness) : "\"Disabled\"") + ",";
   payload += "\"motion\":" + (systemArmed && motionEnabled ? String(motion) : "\"disabled\"") + ",";
   payload += "\"temperature\":" + (systemArmed && tempAndHumEnabled ? String(temperature) : "\"disabled\"") + ",";
   payload += "\"humidity\":" + (systemArmed && tempAndHumEnabled ? String(humidity) : "\"disabled\"") + ",";
-  payload += "\"flame\":" + (systemArmed && flameEnabled ? String(flame) : "\"disabled\"");
+  payload += "\"flame\":"  + (systemArmed && flameEnabled ? String(flame) : "\"disabled\"") + ",";
+  payload += "\"armed\":"  + String(systemArmed ? "true" : "false");
   payload += "}";
 
 // Publish

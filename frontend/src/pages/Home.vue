@@ -74,7 +74,7 @@
 
       <div class="box" :class="{ sound: isAlarmTriggered.includes('sound') }">
         <div class="box-header">
-          <img class="icon" src="/img/lock.svg" />
+          <img class="icon" src="/img/wave-sound.png" />
           <h3>Sound</h3>
         </div>
         <p>{{ sensorData.loudness }}</p>
