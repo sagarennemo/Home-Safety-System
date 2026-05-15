@@ -17,15 +17,11 @@ build-arduino:
     - apt-get update
     - apt-get install -y curl git python3 ca-certificates
 
-    # install Arduino CLI
     - curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
     - export PATH="$PWD/bin:$PATH"
 
-    - arduino-cli config init
-    - arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
     - arduino-cli core update-index --additional-urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
-    - arduino-cli core search seeeduino
-    - arduino-cli core install seeeduino:samd
+    - arduino-cli core install Seeeduino:samd --additional-urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
 
     # libraries
     - arduino-cli lib update-index
