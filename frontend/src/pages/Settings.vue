@@ -92,7 +92,7 @@
             <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
             <div class="modal-buttons">
               <button type="submit">Confirm</button>
-              <button type="button" @click="((isOpen = false), (errorMessage = ''))">Cancel</button>
+              <button type="button" @click="closeModal">Cancel</button>
             </div>
           </form>
         </div>
@@ -113,6 +113,7 @@ const isOpen = ref(false)
 const pinInput = ref('')
 const errorMessage = ref('')
 const info = ref(false)
+const emit = defineEmits(['mqtt-publish'])
 
 const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
 
@@ -131,39 +132,38 @@ const temporary = reactive({
 })
 
 function confirm() {
-  if (pinInput.value === auth.pin) {
-
-    settings.maxTemp = temporary.maxTemp
-    settings.minTemp = temporary.minTemp
-    settings.maxHum = temporary.maxHum
-    settings.minHum = temporary.minHum
-    settings.maxNoise = temporary.maxNoise
-    settings.INACTIVE_LIMIT = temporary.INACTIVE_LIMIT
-
-    const payload = {
-      thresholds: {
-        maxTemp: temporary.maxTemp,
-        minTemp: temporary.minTemp,
-        maxHum: temporary.maxHum,
-        minHum: temporary.minHum,
-        maxNoise: temporary.maxNoise
-      }
-    }
-
-    client.publish(
-      'home/wio/config',
-      JSON.stringify(payload)
-    )
-
-    isOpen.value = false
-    pinInput.value = ''
-    errorMessage.value = ''
-
-  } else {
+  if (pinInput.value !== auth.pin) {
     errorMessage.value = 'Incorrect pin'
     pinInput.value = ''
+    return
   }
+
+  settings.maxTemp = temporary.maxTemp
+  settings.minTemp = temporary.minTemp
+  settings.maxHum = temporary.maxHum
+  settings.minHum = temporary.minHum
+  settings.maxNoise = temporary.maxNoise
+  settings.INACTIVE_LIMIT = temporary.INACTIVE_LIMIT
+
+  settings.addActivity('Threshold configuration updated')
+
+  emit('mqtt-publish', {
+    topic: 'home/wio/config',
+    message: JSON.stringify({
+      thresholds: { ...temporary }
+    }),
+    options: { retain: true, qos: 1 }
+  })
+
+  closeModal()
 }
+
+function closeModal() {
+  isOpen.value = false
+  pinInput.value = ''
+  errorMessage.value = ''
+}
+
 </script>
 
 <style>
