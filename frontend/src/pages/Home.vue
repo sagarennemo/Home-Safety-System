@@ -257,7 +257,7 @@ onMounted(() => {
 
       sensorData.value.loudness = data.loudness
 
-      if (data.loudness > 200) {
+      if (data.loudness > settings.maxNoise) {
         // this threshold needs to be adjusted by Vera to match users needs
         recordEvent('sound', 'Sound', `Loudness detected: ${data.loudness}`)
       }
@@ -277,6 +277,13 @@ onMounted(() => {
       }
       sensorData.value.temperature = temp
 
+      if (data.temperature !== null && data.temperature !== 'disabled') {
+        if (data.temperature > settings.maxTemp)
+          recordEvent('heat', 'Temperature', `High temperature: ${temp}`)
+        if (data.temperature < settings.minTemp)
+          recordEvent('cold', 'Temperature', `Low temperature: ${temp}`)
+      }
+
       const hum = data.humidity === 'disabled' ? 'Disabled' : data.humidity.toFixed(1) + ' %'
       if (hum !== previousValues.humidity) {
         previousValues.humidity = hum
@@ -284,6 +291,10 @@ onMounted(() => {
       }
       sensorData.value.humidity = hum
 
+      if (data.humidity !== null && data.humidity !== 'disabled') {
+        if (data.humidity > settings.maxHum) recordEvent('wet', 'Humidity', `High humidity: ${hum}`)
+        if (data.humidity < settings.minHum) recordEvent('dry', 'Humidity', `Low humidity: ${hum}`)
+      }
       // FLAME
       const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
       sensorData.value.flame = flameValue
