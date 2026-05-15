@@ -51,20 +51,22 @@ void readSensors() {
 bool verifySensors() {
   bool criticalOk = true;
 
+  pinMode(flamePin, INPUT);
   int flameTest = digitalRead(flamePin);
-  if (flameTest < 0) {
+  if (flameTest != 0 && flameTest != 1) {
     logError("FAIL: Flame Sensor");
     criticalOk = false;
-}
+  }
 
+  pinMode(motionPin, INPUT);
   int motionTest = digitalRead(motionPin);
-  if (motionTest < 0) {
+  if (motionTest != 0 && motionTest != 1) {
     logError("FAIL: Motion Sensor");
     criticalOk = false;
   }
 
   int loudnessTest = analogRead(loudnessPin);
-  if (loudnessTest < 0) {
+  if (loudnessTest < 0 || loudnessTest > 1023) {
     logError("Warning: Loudness Sensor failed");
   }
 
