@@ -247,8 +247,8 @@ onMounted(() => {
       return
     }
     try {
-      const data = JSON.parse(message.toString())
-
+      const raw = message.toString().replace(/:\s*nan/gi, ': null') // replace nan with null
+      const data = JSON.parse(raw)
       // LOUDNESS
       if (data.loudness !== previousValues.loudness) {
         previousValues.loudness = data.loudness
@@ -256,6 +256,11 @@ onMounted(() => {
       }
 
       sensorData.value.loudness = data.loudness
+
+      if (data.loudness > 200) {
+        // this threshold needs to be adjusted by Vera to match users needs
+        recordEvent('sound', 'Sound', `Loudness detected: ${data.loudness}`)
+      }
 
       // MOTION
       const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
@@ -285,7 +290,7 @@ onMounted(() => {
       if (data.flame === 1) {
         recordEvent('flame', 'Flame Detection', 'Flame was detected')
       }
-      lastMessageAt.value = Date.now()
+      lastMessageAt.value = now.value
     } catch (error) {
       console.error('Bad MQTT message:', error)
     }
