@@ -16,13 +16,17 @@ build-arduino:
   before_script:
     - apt-get update
     - apt-get install -y curl git python3 ca-certificates
+
+    # install Arduino CLI
     - curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
     - export PATH="$PWD/bin:$PATH"
+
     - arduino-cli config init
-    - arduino-cli core update-index
     - arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+    - arduino-cli core update-index --additional-urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json    - arduino-cli core install seeed:samd
+
+    # libraries
     - arduino-cli lib update-index
-    - arduino-cli core install seeed:samd
     - arduino-cli lib install "DHT sensor library"
     - arduino-cli lib install "TFT_eSPI"
     - arduino-cli lib install "ArduinoJson"
