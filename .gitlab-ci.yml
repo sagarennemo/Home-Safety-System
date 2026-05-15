@@ -1,6 +1,9 @@
+image: python:3.11
+
 stages:
   - arduino
   - frontend
+  - test
 
 variables:
   GIT_STRATEGY: clone
@@ -8,33 +11,25 @@ variables:
 build-arduino:
   image: ubuntu:22.04
   stage: arduino
+  
   cache:
     paths:
-      - /root/.arduino15
+      - .arduino15
   
 
   before_script:
     - apt-get update
     - apt-get install -y curl git python3 ca-certificates
-
     - curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
     - export PATH="$PWD/bin:$PATH"
-
-    - arduino-cli core update-index --additional-urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
-    - arduino-cli core install Seeeduino:samd --additional-urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
-
-    # libraries
-    - arduino-cli lib update-index
-    - arduino-cli lib install "DHT sensor library"
-    - arduino-cli lib install "TFT_eSPI"
-    - arduino-cli lib install "ArduinoJson"
-    - arduino-cli lib install "ArduinoMqttClient"
+    - arduino-cli config init
+    - arduino-cli core update-index
+    - arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+    - arduino-cli core install esp32:esp32
 
   script:
-    - |
-      arduino-cli compile \
-        --fqbn seeeduino:samd:seeed_wio_terminal \
-        arduino/
+    - curl -L https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh -o install.sh
+    - bash -x install.sh
     
 
 build-application:
