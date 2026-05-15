@@ -5,5 +5,6 @@ void setupSensors();
 void setupPins();
 void readSensors();
 void handleButtonToggle();
+bool verifySensors();
 
 #endif

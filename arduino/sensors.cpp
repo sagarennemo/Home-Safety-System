@@ -1,4 +1,5 @@
 #include "config.h"
+#include "display_manager.h"
 
 void setupPins() {
   pinMode(speakerPin, OUTPUT);
@@ -45,4 +46,33 @@ void readSensors() {
     humidity = dht.readHumidity();
     temperature = dht.readTemperature();
   }
+}
+
+bool verifySensors() {
+  bool criticalOk = true;
+
+  int flameTest = digitalRead(flamePin);
+  if (flameTest < 0) {
+    logError("FAIL: Flame Sensor");
+    criticalOk = false;
+}
+
+  int motionTest = digitalRead(motionPin);
+  if (motionTest < 0) {
+    logError("FAIL: Motion Sensor");
+    criticalOk = false;
+  }
+
+  int loudnessTest = analogRead(loudnessPin);
+  if (loudnessTest < 0) {
+    logError("Warning: Loudness Sensor failed");
+  }
+
+  float tempTest = dht.readTemperature();
+  float humTest = dht.readHumidity();
+  if (isnan(tempTest) || isnan(humTest)) {
+    logError("Warning: Temp/Hum Sensor failed");
+  }
+
+  return criticalOk;
 }

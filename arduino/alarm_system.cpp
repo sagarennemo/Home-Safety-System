@@ -1,6 +1,8 @@
 #include "alarm_system.h"
 #include "config.h"
 
+bool systemReady = true;
+
 // "helper" for speaker tone, cause tone() did not work
 void playTone(int pin, int frequency, int durationMs) {
 
@@ -18,6 +20,10 @@ void playTone(int pin, int frequency, int durationMs) {
 }
 
 void determineSystemState() {
+  if (!systemReady) {
+    currentState = ALARM;
+    return;
+  }
 
   if (systemArmed) {
 

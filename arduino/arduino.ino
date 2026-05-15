@@ -12,6 +12,8 @@ void setup() {
   setupPins();
   setupSensors();
 
+  systemReady = verifySensors();
+
   connectWiFi();
 
   setupMQTT();
