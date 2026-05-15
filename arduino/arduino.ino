@@ -20,6 +20,10 @@ void setup() {
 }
 
 void loop() {
+  if (systemReady){
+    return;
+  }
+
   mqttClient.loop();
   mqttReconnect();
 
@@ -32,7 +36,8 @@ void loop() {
   determineSystemState();
 
   handleAlarmState();
-   // JSON
+
+  // JSON
   String payload = "{";
   payload += "\"loudness\":" + (systemArmed && loudnessEnabled ? String(loudness) : "\"Disabled\"") + ",";
   payload += "\"motion\":" + (systemArmed && motionEnabled ? String(motion) : "\"disabled\"") + ",";
