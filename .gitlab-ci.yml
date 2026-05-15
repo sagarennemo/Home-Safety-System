@@ -20,13 +20,19 @@ build-arduino:
     - export PATH="$PWD/bin:$PATH"
     - arduino-cli config init
     - arduino-cli core update-index
-    - arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
-    - arduino-cli core install esp32:esp32
+    - arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
     - arduino-cli lib update-index
+    - arduino-cli core install seeed:samd
     - arduino-cli lib install "DHT sensor library"
+    - arduino-cli lib install "TFT_eSPI"
+    - arduino-cli lib install "ArduinoJson"
+    - arduino-cli lib install "ArduinoMqttClient"
 
   script:
-    - arduino-cli compile --fqbn esp32:esp32:esp32 arduino/
+    - |
+      arduino-cli compile \
+        --fqbn seeed:samd:seeed_wio_terminal \
+        arduino/
     
 
 build-application:
