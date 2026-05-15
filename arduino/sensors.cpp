@@ -2,7 +2,6 @@
 
 void setupPins() {
   pinMode(speakerPin, OUTPUT);
-  pinMode(redLedPin, OUTPUT);
   pinMode(motionPin, INPUT);
   pinMode(WIO_BUZZER, OUTPUT);
   pinMode(flamePin, INPUT);

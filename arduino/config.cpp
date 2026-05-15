@@ -12,8 +12,8 @@ const char* password = "micka2004";
 int speakerPin = D5;
 int loudnessPin = A0;
 int motionPin = D2;
-int flamePin = D4;
-int redLedPin = D7;
+int flamePin = D6;
+
 
 int loudness = 0;
 int motion = 0;
