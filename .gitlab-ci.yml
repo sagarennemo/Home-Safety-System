@@ -23,8 +23,9 @@ build-arduino:
 
     - arduino-cli config init
     - arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
-    - arduino-cli core update-index --additional-urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
-    - arduino-cli core install Seeeduino:samd --additional-urls http://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+    - arduino-cli core update-index 
+    - arduino-cli core install seeeduino:samd
+
     # libraries
     - arduino-cli lib update-index
     - arduino-cli lib install "DHT sensor library"
@@ -35,7 +36,7 @@ build-arduino:
   script:
     - |
       arduino-cli compile \
-        --fqbn seeed:samd:seeed_wio_terminal \
+        --fqbn seeeduino:samd:seeed_wio_terminal \
         arduino/
     
 
