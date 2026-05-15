@@ -3,7 +3,6 @@ image: python:3.11
 stages:
   - arduino
   - frontend
-  - test
 
 variables:
   GIT_STRATEGY: clone
@@ -14,7 +13,7 @@ build-arduino:
   
   cache:
     paths:
-      - .arduino15
+      - /arduino
   
 
   before_script:
