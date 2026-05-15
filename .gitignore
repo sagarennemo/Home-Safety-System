@@ -3,4 +3,6 @@
 **/.pio/
 .vscode
 .DS_Store
+.env
+
 

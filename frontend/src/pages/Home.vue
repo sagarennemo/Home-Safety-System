@@ -173,6 +173,23 @@ let nowTimer = null
 let inactivityTimer = null
 let client = null
 
+//Database event recording ----------------------------------------------------------------
+const API = 'http://localhost:3000'
+
+async function recordEvent(type, sensor, message) {
+  if (!settings.isArmed) return // AC 5.4.1: only store when armed
+
+  try {
+    await fetch(`${API}/events`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, sensor, message }),
+    })
+  } catch (err) {
+    console.error('Failed to record event:', err)
+  }
+}
+
 function handleMqttPublish({ topic, message, options }) {
   if (client) client.publish(topic, message, options)
 }
@@ -186,11 +203,14 @@ onMounted(() => {
     const now = Date.now()
 
     // Hour input * milliseconcs
-    isInactive.value.temperature = now - lastChange.temperature.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000) 
+    isInactive.value.temperature =
+      now - lastChange.temperature.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
 
-    isInactive.value.humidity = now - lastChange.humidity.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
+    isInactive.value.humidity =
+      now - lastChange.humidity.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
 
-    isInactive.value.loudness = now - lastChange.loudness.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
+    isInactive.value.loudness =
+      now - lastChange.loudness.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
   }, 1000)
 
   client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
@@ -240,27 +260,32 @@ onMounted(() => {
       // MOTION
       const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
       sensorData.value.motion = motionValue
+      if (data.motion === 1) {
+        recordEvent('motion', 'Motion Detection', 'Motion was detected')
+      }
 
       const temp =
         data.temperature === 'disabled' ? 'Disabled' : data.temperature.toFixed(1) + ' °C'
       if (temp !== previousValues.temperature) {
-      previousValues.temperature = temp
-      lastChange.temperature.value = Date.now()
-    }
+        previousValues.temperature = temp
+        lastChange.temperature.value = Date.now()
+      }
       sensorData.value.temperature = temp
 
       const hum = data.humidity === 'disabled' ? 'Disabled' : data.humidity.toFixed(1) + ' %'
       if (hum !== previousValues.humidity) {
-      previousValues.humidity = hum
-      lastChange.humidity.value = Date.now()
+        previousValues.humidity = hum
+        lastChange.humidity.value = Date.now()
       }
       sensorData.value.humidity = hum
 
       // FLAME
       const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
       sensorData.value.flame = flameValue
-
-      lastMessageAt.value = now
+      if (data.flame === 1) {
+        recordEvent('flame', 'Flame Detection', 'Flame was detected')
+      }
+      lastMessageAt.value = Date.now()
     } catch (error) {
       console.error('Bad MQTT message:', error)
     }
