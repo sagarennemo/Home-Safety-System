@@ -8,7 +8,7 @@
     </nav>
 
     <div class="setting-box">
-      <h2>Settings</h2>
+      <h1>Settings</h1>
     </div>
 
     <div class="box1">
@@ -39,6 +39,14 @@
             <button @click="info = true">
                 <img class="info-btn" src="/img/info.png" />
             </button>
+        </h3>
+      </div>
+    </div>
+    <div class="box1">
+      <div class="box2">
+        <h2>Stale sensor</h2>
+        <h3>Limit:
+          <input v-model="temporary.INACTIVE_LIMIT" type="number" /> hours
         </h3>
       </div>
     </div>
@@ -84,7 +92,7 @@
             <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
             <div class="modal-buttons">
               <button type="submit">Confirm</button>
-              <button type="button" @click="((isOpen = false), (errorMessage = ''))">Cancel</button>
+              <button type="button" @click="closeModal">Cancel</button>
             </div>
           </form>
         </div>
@@ -105,6 +113,7 @@ const isOpen = ref(false)
 const pinInput = ref('')
 const errorMessage = ref('')
 const info = ref(false)
+const emit = defineEmits(['mqtt-publish'])
 
 const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
 
@@ -117,43 +126,44 @@ const temporary = reactive({
   minTemp: settings.minTemp,
   maxHum: settings.maxHum,
   minHum: settings.minHum,
-  maxNoise: settings.maxNoise
+  maxNoise: settings.maxNoise,
+  INACTIVE_LIMIT: settings.INACTIVE_LIMIT
 
 })
 
 function confirm() {
-  if (pinInput.value === auth.pin) {
-
-    settings.maxTemp = temporary.maxTemp
-    settings.minTemp = temporary.minTemp
-    settings.maxHum = temporary.maxHum
-    settings.minHum = temporary.minHum
-    settings.maxNoise = temporary.maxNoise
-
-    const payload = {
-      thresholds: {
-        maxTemp: temporary.maxTemp,
-        minTemp: temporary.minTemp,
-        maxHum: temporary.maxHum,
-        minHum: temporary.minHum,
-        maxNoise: temporary.maxNoise
-      }
-    }
-
-    client.publish(
-      'home/wio/config',
-      JSON.stringify(payload)
-    )
-
-    isOpen.value = false
-    pinInput.value = ''
-    errorMessage.value = ''
-
-  } else {
+  if (pinInput.value !== auth.pin) {
     errorMessage.value = 'Incorrect pin'
     pinInput.value = ''
+    return
   }
+
+  settings.maxTemp = temporary.maxTemp
+  settings.minTemp = temporary.minTemp
+  settings.maxHum = temporary.maxHum
+  settings.minHum = temporary.minHum
+  settings.maxNoise = temporary.maxNoise
+  settings.INACTIVE_LIMIT = temporary.INACTIVE_LIMIT
+
+  settings.addActivity('Threshold configuration updated')
+
+  emit('mqtt-publish', {
+    topic: 'home/wio/config',
+    message: JSON.stringify({
+      thresholds: { ...temporary }
+    }),
+    options: { retain: true, qos: 1 }
+  })
+
+  closeModal()
 }
+
+function closeModal() {
+  isOpen.value = false
+  pinInput.value = ''
+  errorMessage.value = ''
+}
+
 </script>
 
 <style>

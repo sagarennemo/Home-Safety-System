@@ -19,6 +19,8 @@ export const useSettingsStore = defineStore(
     const minHum = ref(10)
     const maxNoise = ref(150)
 
+    const INACTIVE_LIMIT = ref(12)
+
     const activity = ref([])
 
     const addActivity = (message) => {
@@ -59,6 +61,7 @@ export const useSettingsStore = defineStore(
       maxHum,
       minHum,
       maxNoise,
+      INACTIVE_LIMIT,
       activity,
       changeState,
       triggerAlarm,

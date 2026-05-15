@@ -41,7 +41,7 @@
         <p>{{ sensorData.loudness }}</p>
         <p v-if="isInactive.loudness">
           Value has been stale for
-          {{ Math.floor((now - lastChange.loudness.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.loudness.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
 
@@ -69,7 +69,7 @@
         <p :class="{ inactive: isInactive.temperature }">{{ sensorData.temperature }}</p>
         <p v-if="isInactive.temperature">
           Value has been stale for
-          {{ Math.floor((now - lastChange.temperature.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.temperature.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
 
@@ -87,7 +87,7 @@
         <p :class="{ inactive: isInactive.humidity }">{{ sensorData.humidity }}</p>
         <p v-if="isInactive.humidity">
           Value has been stale for
-          {{ Math.floor((now - lastChange.humidity.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.humidity.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
     </div>
@@ -123,8 +123,8 @@ const mqttError = computed(() => {
   return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
-const STALE_THRESHOLD = 5 * 60 * 1000 //becomes stale if there is no message for 5 mins
-const lastMessageAt = ref(null)
+const STALE_THRESHOLD = 2 * 60 * 1000 //becomes stale if there is no message for 2 mins
+const lastMessageAt = ref(null) //keeping a timestamp here of the last received message
 const now = ref(Date.now())
 
 const sensorStale = computed(() => {
@@ -169,8 +169,6 @@ const isInactive = ref({
   loudness: false,
 })
 
-const INACTIVE_LIMIT = 5 * 60 * 1000
-
 let nowTimer = null
 let inactivityTimer = null
 let client = null
@@ -185,10 +183,14 @@ onMounted(() => {
   }, 1000)
 
   inactivityTimer = setInterval(() => {
-    const currentTime = Date.now()
-    isInactive.value.temperature = currentTime - lastChange.temperature.value > INACTIVE_LIMIT
-    isInactive.value.humidity = currentTime - lastChange.humidity.value > INACTIVE_LIMIT
-    isInactive.value.loudness = currentTime - lastChange.loudness.value > INACTIVE_LIMIT
+    const now = Date.now()
+
+    // Hour input * milliseconcs
+    isInactive.value.temperature = now - lastChange.temperature.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000) 
+
+    isInactive.value.humidity = now - lastChange.humidity.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
+
+    isInactive.value.loudness = now - lastChange.loudness.value > settings.INACTIVE_LIMIT * (60 * 60 * 1000)
   }, 1000)
 
   client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
@@ -239,19 +241,18 @@ onMounted(() => {
       const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
       sensorData.value.motion = motionValue
 
-      // TEMPERATURE
-      const temp = data.temperature.toFixed(1)
+      const temp =
+        data.temperature === 'disabled' ? 'Disabled' : data.temperature.toFixed(1) + ' °C'
       if (temp !== previousValues.temperature) {
-        previousValues.temperature = temp
-        lastChange.temperature.value = Date.now()
-      }
+      previousValues.temperature = temp
+      lastChange.temperature.value = Date.now()
+    }
       sensorData.value.temperature = temp
 
-      // HUMIDITY
-      const hum = data.humidity.toFixed(1)
+      const hum = data.humidity === 'disabled' ? 'Disabled' : data.humidity.toFixed(1) + ' %'
       if (hum !== previousValues.humidity) {
-        previousValues.humidity = hum
-        lastChange.humidity.value = Date.now()
+      previousValues.humidity = hum
+      lastChange.humidity.value = Date.now()
       }
       sensorData.value.humidity = hum
 
