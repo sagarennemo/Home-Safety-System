@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS events (
+    id SERIAL PRIMARY KEY,
+    type VARCHAR(255) NOT NULL,
+    sensor VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    triggered_at TIMESTAMP DEFAULT NOW()
+);
