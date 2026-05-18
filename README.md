@@ -80,6 +80,46 @@ The frontend and backend continuously communicate through the HiveMQ MQTT broker
 
 ## File structure
 
+root
+├── arduino
+│ ├── bin
+│ ├── arduino.ino
+│ ├── alarm_system.cpp / alarm_system.h
+│ ├── config.cpp / config.h
+│ ├── display_manager.cpp / display_manager.h
+│ ├── mqtt_handler.cpp / mqtt_handler.h
+│ ├── sensors.cpp / sensors.h
+│ └── wifi_manager.cpp / wifi_manager.h
+│
+├── database
+│
+├── files
+│ └── images
+│ └── system_architecture_diagram.png
+│
+├── frontend
+│ ├── img
+│ └── src
+│ ├── pages
+│ │ ├── components
+│ │ │ ├── AlarmControl.vue
+│ │ │ └── EventHistory.vue
+│ │ ├── Home.vue
+│ │ ├── LogIn.vue
+│ │ ├── Settings.vue
+│ │ └── SignUp.vue
+│ ├── router
+│ ├── stores
+│ ├── App.vue
+│ └── main.js
+│
+├── .gitignore
+├── .gitlab-ci.yml
+├── README.md
+├── package.json
+├── package-lock.json
+└── setup-build-env.sh
+
 ## Installation
 
 **Prerequisites**
