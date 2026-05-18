@@ -5,6 +5,7 @@ stages:
 build-arduino:
   image: ubuntu:22.04
   stage: arduino
+
   tags:
     - docker-build
 
@@ -25,10 +26,12 @@ build-arduino:
     - arduino-cli lib install "Grove - Chainable RGB LED"
     - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
 
-
 build-application:
   image: node:20
   stage: frontend
+
+  tags:
+    - docker-build
 
   cache:
     paths:
@@ -40,4 +43,3 @@ build-application:
 
   script:
     - npm run build
-

@@ -1,93 +1,300 @@
-# System development - group 7
-
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7.git
-git branch -M main
-git push -uf origin main
-```
-
-## Integrate with your tools
-
-* [Set up project integrations](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/settings/integrations)
-
-## Collaborate with your team
-
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
+# HOME SAFETY SYSTEM
 
 ## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+The home safety system is a home monitoring and alert system built using the seeed WIO Terminal and multiple environmental sensors. The web app, built with Vue.js, enables users to monitor their home environment using live sensor data.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+The system detects abnormal values such as fire, motion, and loud noise. When an abnormal value is detected, the system enters either a warning or an alarm state, produces an audible alert, and highlights the affected sensor(s) in the web app.
+Users can arm and disarm the system and toggle specific sensors via a PIN-protected interface.
+The PostgreSQL database also enables users to view previous alarm and warning triggers.
+
+The frontend and backend continuously communicate through the HiveMQ MQTT broker using a publish-subscribe protocol.
+
+---
+
+## Features
+
+### Authentications and accounts
+
+- **Login system** with error handling for incorrect credentials
+
+- **Sign-up page** with error handling for existing credentials or an email address with an incorrect format.
+
+- **Pop-up authentication** for arming/disarming and sensor toggling that forces the user to enter their PIN before the action is executed.
+
+---
+
+### System state
+
+- **Disarming the system** turns off all alarms and warnings and displays “Disabled” for all sensors in the web app, while still allowing the user to monitor sensor readings on the terminal. Disarming the system requires the user to authenticate with their PIN. The system can be disarmed both on the terminal and through the web app.
+
+- **Arming the system** turns on all the sensors and starts displaying their values in the web app. Any abnormal values will trigger the warning or alarm state. Arming the system requires the user to authenticate with their PIN. The system can be armed both through the web app and by a button on the terminal.
+
+- **Toggling specific sensors** while the system is armed can be done by pressing the checkbox next to the sensor name. When a sensor is deactivated, it will not trigger an alarm, and the specific sensor will display “Disabled” in both the terminal and webapp. Toggling sensors requires the user to authenticate with their PIN. The sensors can be toggled from the web app.
+
+---
+
+### Individual thresholds and Alarm State
+
+- On the settings page, the user can set up **custom thresholds** for the temperature, humidity, and sound sensor. These thresholds only control the warning state.
+
+- The **default thresholds** for the warning state are:
+  - Temperature above 40°C or below 10°C
+  - Humidity above 60% or below 10%
+  - Sound levels above 150 AV (Analog value)
+
+- The **warning state** will cause the speaker connected to the terminal to produce short, fast beeps, the red LED to light up, and the sensor causing the warning to change color on the web app. The warning state can be dismissed by disarming the system or disabling the specific sensor. The warning will self-terminate when the sensor is reading normal values.
+
+- The **thresholds for alarm state** can not be modified; the thresholds are:
+  - Flame: Detected
+  - Motion: Detected
+  - Sound: above 200 AV
+  - Temperature: above 50°C or below 5°C
+  - Humidity: above 70% or below 5%
+
+- The **alarm state** will cause the speaker connected to the terminal to produce loud, long beeps, the red LED to light up, and the sensor causing the alarm to change color on the web app. The warning state can be dismissed by disarming the system or disabling the specific sensor. The warning will self-terminate when the sensor is reading normal values.
+
+---
+
+### Activity and previous events
+
+- Whenever the system state changes, a sensor's state changes, or a sensor triggers a warning or alarm, the event will be saved in the activity section with a timestamp. The activity section stores the seven most recent activities.
+
+- All the alarm and warning state triggers are also saved in the database and shown in the web app's history.
+
+---
+
+## Technologies used
+
+**Frontend**: Vue 3
+
+**Backend**: C++ (WIO seeed terminal)
+
+**Database**: PostgreSQL
+
+**Messaging Protocol**: HiveMQ (MQTT)
+
+**Version control**: Git, Gitlab
+
+---
+
+## File structure
+
+root
+├── arduino
+│ ├── bin
+│ ├── arduino.ino
+│ ├── alarm_system.cpp / alarm_system.h
+│ ├── config.cpp / config.h
+│ ├── display_manager.cpp / display_manager.h
+│ ├── mqtt_handler.cpp / mqtt_handler.h
+│ ├── sensors.cpp / sensors.h
+│ └── wifi_manager.cpp / wifi_manager.h
+│
+├── database
+│
+├── files
+│ └── images
+│ └── system_architecture_diagram.png
+│
+├── frontend
+│ ├── img
+│ └── src
+│ ├── pages
+│ │ ├── components
+│ │ │ ├── AlarmControl.vue
+│ │ │ └── EventHistory.vue
+│ │ ├── Home.vue
+│ │ ├── LogIn.vue
+│ │ ├── Settings.vue
+│ │ └── SignUp.vue
+│ ├── router
+│ ├── stores
+│ ├── App.vue
+│ └── main.js
+│
+├── .gitignore
+├── .gitlab-ci.yml
+├── README.md
+├── package.json
+├── package-lock.json
+└── setup-build-env.sh
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+**Prerequisites**
+Before getting started, make sure you have the following installed:
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Node.js (comes with npm)
+Visual Studio Code
+Arduino IDE
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+**Frontend (Vue)**
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+1. Install dependencies
+   Recommended: install the Vue VS Code extension.
+   Navigate to the frontend directory and install packages:
+   cd frontend
+   npm install
+   npm install mqtt
+2. Run the development server
+   npm run dev
+   Then open the local URL printed in your terminal (e.g. http://localhost:5173).
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+**Wio Terminal Setup**
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+1. Configure Arduino IDE
+   Open Arduino IDE, then go to File → Preferences.
+   In the Additional Boards Manager URLs field, paste:
+   https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+2. Install the Seeed SAMD board package
+   Go to Tools → Board → Boards Manager, search for Seeed SAMD Boards, and install it.
+3. Install required libraries
+   Go to Sketch → Include Library → Manage Libraries and install the libraries as written in the wiki:
+   (https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/wikis/System-Usage-and-SetUp-Guides/Frontend,-Backend-and-Wio-Terminal-SetUp-guide)
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## Build status
+
+[![pipeline status](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/badges/main/pipeline.svg)](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/pipelines)
+
+## Screenshots/Link to the Demo
+
+## Contributions
+
+### Vera Ek Lundqvist
+
+#### Frontend
+
+Created changeable colors in home page for each sensor determined by abnormal values
+Create error messaging for stale values
+Created settings page
+Make warning thresholds into a user interaction by PIN input in pop up window
+Make stale limit value into a user interaction by PIN input in pop up window
+
+#### Backend and MQTT
+
+Connect the warning thresholds and stale limit back to Arduino terminal through mqtt topic, making it work on same conditions as forontend
+
+#### Continuous integration
+
+Created the .gitlab-ci.yml file setting up the enitire pipeline build for arduino and webapp
+Consistently worked with continuous deployment making sure no new code breaks existing features
+
+#### Documentation
+
+Created templates for issue creation (feature, bug, task)
+Created template for merge request (default)
+Created guideline for merge request (including issue creation, branches & commits (later refined by Zaria))
+
+### Zaria Wiskari
+
+#### Documentation
+
+Organisation of it
+Sprint plan template
+Sprint review template
+Sprint retro template
+Branch creation
+Issue creation
+Definition of Done
+Merge Request (Vera created it, I just refined it)
+In-charge of release
+
+#### Alarm logic
+
+Hardcoded the differences between Normal, Warning, and Alarm logic for the different sensors
+Made the system be able to disarm/arm itself from the WIO A button (top right), which is connected to the UI and arms/disarms if pressed on (vice versa)
+
+### Saga Rennemo
+
+#### Authentication & User Management
+
+Login and sign-up pages
+Household system for shared settings between users
+
+#### Alarm Control & MQTT Communication
+
+Alarm control section of the home page
+PIN authentication for arming/disarming and sensor toggling
+MQTT topics for sensor and system state commands from the frontend
+Arduino code updates for conditional alarm and warning states
+'Disabled' display for the web app and Wio Terminal when sensors are turned off
+
+#### State Management & Database Integration
+
+Initial Pinia and localStorage state management
+Refactored system state from Pinia to PostgreSQL database
+Backend API endpoints for settings, sensors, authentication and event logging
+
+#### Documentation
+
+Project README description, features, technologies used, disclaimer
+Issue creation
+
+### Milica Mandić
+
+#### Arduino & sensors
+
+Connecting all sensors to the WIO terminal and refining the sensor connection throughout the project based on teams needs
+Base arduino.ino code for all sensors and triggers
+Basic warning and alarm logic
+MQTT connecting/WIFI integration and creating topics for sending sensor data from WIO terminal to the frontend
+Wrote code and set up the new chainable RGB LED
+Error handling for:
+
+1. MQTT reconnecting and error messages on the WIO terminal
+2. WIFI reconnecting and connection check on the WIO terminal
+3. MQTT and WIFI stale data check for FRONTEND with different error messages based on priority
+
+#### Frontend
+
+Coding HTML, CSS and designing the home.vue front page
+Vue framework setup to the system with initial code push
+
+#### Database
+
+Implementing the cloud-based database
+Creating the Event table
+Frontend and Backend code for saving the sensor-trigger data to the database and displaying it on the frontend.
+
+#### File structure
+
+Structuring + refactoring frontend and backend code within smaller-more concise files.
+
+#### Documentation
+
+Frontend, backend and sensor connection guide and database connection guide.
+Contributed with Zaria on Sprint2 plan and with the rest of the team on the ReadMe.
+
+---
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This project is for academic use. Licensing can be defined if the project is extended or released publicly.
+
+---
+
+## Authors
+
+Systems development | Group 7 | University of Gothenburg | 2026
+
+**Saga Rennemo** - gusrennesa@student.gu.se
+
+**Vera Ek Lundqvist** - guseklunve@student.gu.se
+
+**Milica Mandic** - gusmanmii@student.gu.se
+
+**Zaria Wiskari** - guswisza@student.gu.se
+
+---
+
+## Disclaimer
+
+This project was developed as part of the project course systems development (DIT114) at the University of Gothenburg in 2026.
+
+It is intended for educational purposes only and is not designed for production use. The system should not be relied upon as a primary security solution.
+
+No guarantees are made regarding the reliability, accuracy, or security of the system.
+Credentials and sensitive information visible in the codebase are for demonstration purposes only and should never be used in a real environment.
+
+---
