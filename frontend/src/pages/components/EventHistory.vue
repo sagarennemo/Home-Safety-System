@@ -21,17 +21,19 @@
 </template>
 
 <script setup>
+import { useAuthStore } from '@/stores/auth'
 import { ref, onMounted, onUnmounted } from 'vue'
 
 defineProps(['activity'])
 const API = 'http://localhost:3000'
 const events = ref([])
+const auth = useAuthStore()
 
 let poller = null
 
 async function fetchEvents() {
   try {
-    const res = await fetch(`${API}/events`)
+    const res = await fetch(`${API}/events/${auth.householdId}`)
     events.value = await res.json()
   } catch (err) {
     console.error('Failed to fetch events:', err)
@@ -41,7 +43,7 @@ async function fetchEvents() {
 //deleting all events on click
 async function clearEvents() {
   try {
-    await fetch(`${API}/events`, { method: 'DELETE' })
+    await fetch(`${API}/events/${auth.householdId}`, { method: 'DELETE' })
     events.value = []
   } catch (err) {
     console.error('Failed to clear events:', err)

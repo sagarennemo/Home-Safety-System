@@ -5,7 +5,7 @@
       <h2>Alarm Control</h2>
     </div>
 
-    <div v-if="settings.isArmed">
+    <div v-if="props.dbSettings.is_armed">
       <div class="armed-box">
         ARMED
         <ul>
@@ -15,7 +15,7 @@
               <input
                 type="checkbox"
                 :id="sensor.name"
-                :checked="sensor.enabled"
+                :checked="props.sensorStates[sensor.id]"
                 @click.prevent="((pendingSensor = sensor), popUpMessage(), (isOpen = true))"
               />
             </label>
@@ -80,9 +80,11 @@ import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
   sensorData: Object,
+  sensorStates: Object,
+  dbSettings: Object,
 })
 
-const emit = defineEmits(['alarm-triggered', 'mqtt-publish'])
+const emit = defineEmits(['alarm-triggered', 'mqtt-publish', 'sensor-toggled', 'armed-changed'])
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
@@ -93,65 +95,111 @@ const modal_message = ref('')
 const pinInput = ref('')
 const errorMessage = ref('')
 
+const API = 'http://localhost:3000'
+
 function popUpMessage() {
   if (pendingSensor.value) {
     modal_message.value = `Enter your pin to ${
-      pendingSensor.value.enabled ? 'deactivate' : 'activate'
+      props.sensorStates[pendingSensor.value.id] ? 'deactivate' : 'activate'
     } the ${pendingSensor.value.name}`
   } else {
-    modal_message.value = `Enter your pin to ${settings.isArmed ? 'disarm' : 'arm'} the system`
+    modal_message.value = `Enter your pin to ${props.dbSettings.is_armed ? 'disarm' : 'arm'} the system`
   }
 }
 
-function confirm() {
-  if (pinInput.value !== auth.pin) {
-    errorMessage.value = 'Incorrect pin'
-    pinInput.value = ''
-    return
-  }
-
-  if (pendingSensor.value) {
-    pendingSensor.value.enabled = !pendingSensor.value.enabled
-    settings.addActivity(
-      `${pendingSensor.value.name} was ${pendingSensor.value.enabled ? 'activated' : 'deactivated'}`,
-    )
-    // publish this over MQTT
-    emit('mqtt-publish', {
-      topic: `home/vue/${pendingSensor.value.id}`,
-      message: pendingSensor.value.enabled ? 'on' : 'off',
-      options: { retain: true, qos: 1 },
+async function confirm() {
+  try {
+    const response = await fetch(`${API}/verify-pin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: auth.username, pin: pinInput.value }),
     })
-    pendingSensor.value = null
-  } else {
-    settings.changeState()
-    emit('mqtt-publish', {
-      topic: 'home/vue/commands',
-      message: settings.isArmed ? 'armed' : 'disarmed',
-      options: { retain: true, qos: 1 },
-    })
-  }
 
-  isOpen.value = false
-  pinInput.value = ''
-  errorMessage.value = ''
+    const data = await response.json()
+
+    if (response.ok) {
+      try {
+        if (pendingSensor.value) {
+          const newState = !props.sensorStates[pendingSensor.value.id]
+          await fetch(`${API}/sensors/${auth.householdId}/${pendingSensor.value.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: newState }),
+          })
+          emit('sensor-toggled', { id: pendingSensor.value.id, enabled: newState })
+          await fetch(`${API}/events/${auth.householdId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'sensorState',
+              sensor: 'Sensor State',
+              message: `${pendingSensor.value.name} was ${newState ? 'activated' : 'deactivated'}`,
+            }),
+          })
+          // publish this over MQTT
+          emit('mqtt-publish', {
+            topic: `home/vue/${pendingSensor.value.id}`,
+            message: newState ? 'on' : 'off',
+            options: { retain: true, qos: 1 },
+          })
+          pendingSensor.value = null
+        } else {
+          await fetch(`${API}/settings/${auth.householdId}/armed`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_armed: !props.dbSettings.is_armed }),
+          })
+          await fetch(`${API}/events/${auth.householdId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'systemState',
+              sensor: 'System State',
+              message: !props.dbSettings.is_armed
+                ? 'The system was armed'
+                : 'The system was disarmed',
+            }),
+          })
+          emit('mqtt-publish', {
+            topic: 'home/vue/commands',
+            message: !props.dbSettings.is_armed ? 'armed' : 'disarmed',
+            options: { retain: true, qos: 1 },
+          })
+          emit('armed-changed', !props.dbSettings.is_armed)
+        }
+      } catch (err) {
+        console.error('Failed to save action:', err)
+      }
+
+      isOpen.value = false
+      pinInput.value = ''
+      errorMessage.value = ''
+    } else {
+      errorMessage.value = data.error
+      pinInput.value = ''
+    }
+  } catch (err) {
+    console.error('Verification error:', err)
+    errorMessage.value = 'Something went wrong'
+  }
 }
 
 // Alarm logic
-const isSensorEnabled = (id) => settings.sensors.find((s) => s.id === id)?.enabled
+const isSensorEnabled = (id) => props.sensorStates[id]
 
 const isAlarmTriggered = computed(() => {
-  if (!settings.isArmed) return []
+  if (!props.dbSettings?.is_armed) return []
 
   const alarms = []
 
   if (isSensorEnabled('temp_and_hum')) {
-    if (props.sensorData.temperature > settings.maxTemp) alarms.push('heat')
-    if (props.sensorData.temperature < settings.minTemp) alarms.push('cold')
-    if (props.sensorData.humidity > settings.maxHum) alarms.push('wet')
-    if (props.sensorData.humidity < settings.minHum) alarms.push('dry')
+    if (props.sensorData.temperature > props.dbSettings.max_temp) alarms.push('heat')
+    if (props.sensorData.temperature < props.dbSettings.min_temp) alarms.push('cold')
+    if (props.sensorData.humidity > props.dbSettings.max_hum) alarms.push('wet')
+    if (props.sensorData.humidity < props.dbSettings.min_hum) alarms.push('dry')
   }
   if (isSensorEnabled('motion') && props.sensorData.motion === 'Detected') alarms.push('motion')
-  if (isSensorEnabled('sound') && props.sensorData.loudness > settings.maxNoise)
+  if (isSensorEnabled('sound') && props.sensorData.loudness > props.dbSettings.max_noise)
     alarms.push('sound')
   if (isSensorEnabled('flame') && props.sensorData.flame === 'Detected') alarms.push('flame')
 
@@ -163,8 +211,6 @@ const previousAlarms = ref([])
 watch(
   isAlarmTriggered,
   (newAlarms) => {
-    const added = newAlarms.filter((t) => !previousAlarms.value.includes(t))
-    added.forEach((type) => settings.triggerAlarm(type))
     previousAlarms.value = [...newAlarms]
     emit('alarm-triggered', newAlarms)
   },
