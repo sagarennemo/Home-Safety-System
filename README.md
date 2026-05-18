@@ -165,32 +165,32 @@ Arduino IDE
 ### Vera Ek Lundqvist
 
 #### Frontend
-
+```
 Created changeable colors in home page for each sensor determined by abnormal values
 Create error messaging for stale values
 Created settings page
 Make warning thresholds into a user interaction by PIN input in pop up window
 Make stale limit value into a user interaction by PIN input in pop up window
-
+```
 #### Backend and MQTT
 
 Connect the warning thresholds and stale limit back to Arduino terminal through mqtt topic, making it work on same conditions as forontend
 
 #### Continuous integration
-
+```
 Created the .gitlab-ci.yml file setting up the enitire pipeline build for arduino and webapp
 Consistently worked with continuous deployment making sure no new code breaks existing features
-
+```
 #### Documentation
-
+```
 Created templates for issue creation (feature, bug, task)
 Created template for merge request (default)
 Created guideline for merge request (including issue creation, branches & commits (later refined by Zaria))
-
+```
 ### Zaria Wiskari
 
 #### Documentation
-
+```
 Organisation of it
 Sprint plan template
 Sprint review template
@@ -200,7 +200,7 @@ Issue creation
 Definition of Done
 Merge Request (Vera created it, I just refined it)
 In-charge of release
-
+```
 #### Alarm logic
 
 Hardcoded the differences between Normal, Warning, and Alarm logic for the different sensors
@@ -209,33 +209,33 @@ Made the system be able to disarm/arm itself from the WIO A button (top right), 
 ### Saga Rennemo
 
 #### Authentication & User Management
-
+```
 Login and sign-up pages
 Household system for shared settings between users
-
+```
 #### Alarm Control & MQTT Communication
-
+```
 Alarm control section of the home page
 PIN authentication for arming/disarming and sensor toggling
 MQTT topics for sensor and system state commands from the frontend
 Arduino code updates for conditional alarm and warning states
 'Disabled' display for the web app and Wio Terminal when sensors are turned off
-
+```
 #### State Management & Database Integration
-
+```
 Initial Pinia and localStorage state management
 Refactored system state from Pinia to PostgreSQL database
 Backend API endpoints for settings, sensors, authentication and event logging
-
+```
 #### Documentation
-
+```
 Project README description, features, technologies used, disclaimer
 Issue creation
-
+```
 ### Milica Mandić
 
 #### Arduino & sensors
-
+```
 Connecting all sensors to the WIO terminal and refining the sensor connection throughout the project based on teams needs
 Base arduino.ino code for all sensors and triggers
 Basic warning and alarm logic
@@ -246,27 +246,27 @@ Error handling for:
 1. MQTT reconnecting and error messages on the WIO terminal
 2. WIFI reconnecting and connection check on the WIO terminal
 3. MQTT and WIFI stale data check for FRONTEND with different error messages based on priority
-
+```
 #### Frontend
-
+```
 Coding HTML, CSS and designing the home.vue front page
 Vue framework setup to the system with initial code push
-
+```
 #### Database
-
+```
 Implementing the cloud-based database
 Creating the Event table
 Frontend and Backend code for saving the sensor-trigger data to the database and displaying it on the frontend.
-
+```
 #### File structure
 
 Structuring + refactoring frontend and backend code within smaller-more concise files.
 
 #### Documentation
-
+```
 Frontend, backend and sensor connection guide and database connection guide.
 Contributed with Zaria on Sprint2 plan and with the rest of the team on the ReadMe.
-
+```
 ---
 
 ## License
@@ -276,7 +276,7 @@ This project is for academic use. Licensing can be defined if the project is ext
 ---
 
 ## Authors
-
+```
 Systems development | Group 7 | University of Gothenburg | 2026
 
 **Saga Rennemo** - gusrennesa@student.gu.se
@@ -286,7 +286,7 @@ Systems development | Group 7 | University of Gothenburg | 2026
 **Milica Mandic** - gusmanmii@student.gu.se
 
 **Zaria Wiskari** - guswisza@student.gu.se
-
+```
 ---
 
 ## Disclaimer
