@@ -82,86 +82,149 @@ The frontend and backend continuously communicate through the HiveMQ MQTT broker
 
 ## Installation
 
-### Steps
+**Prerequisites**
+Before getting started, make sure you have the following installed:
 
----
+Node.js (comes with npm)
+Visual Studio Code
+Arduino IDE
+
+**Frontend (Vue)**
+
+1. Install dependencies
+   Recommended: install the Vue VS Code extension.
+   Navigate to the frontend directory and install packages:
+   cd frontend
+   npm install
+   npm install mqtt
+2. Run the development server
+   npm run dev
+   Then open the local URL printed in your terminal (e.g. http://localhost:5173).
+
+**Wio Terminal Setup**
+
+1. Configure Arduino IDE
+   Open Arduino IDE, then go to File → Preferences.
+   In the Additional Boards Manager URLs field, paste:
+   https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+2. Install the Seeed SAMD board package
+   Go to Tools → Board → Boards Manager, search for Seeed SAMD Boards, and install it.
+3. Install required libraries
+   Go to Sketch → Include Library → Manage Libraries and install the libraries as written in the wiki:
+   (https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/wikis/System-Usage-and-SetUp-Guides/Frontend,-Backend-and-Wio-Terminal-SetUp-guide)
 
 ## Build status
 
 [![pipeline status](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/badges/main/pipeline.svg)](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/pipelines)
 
-## Screenshots/Demo
-
+## Screenshots/Link to the Demo
 
 ## Contributions
 
 ### Vera Ek Lundqvist
+
 #### Frontend
+
 Created changeable colors in home page for each sensor determined by abnormal values
 Create error messaging for stale values
 Created settings page
 Make warning thresholds into a user interaction by PIN input in pop up window
 Make stale limit value into a user interaction by PIN input in pop up window
+
 #### Backend and MQTT
+
 Connect the warning thresholds and stale limit back to Arduino terminal through mqtt topic, making it work on same conditions as forontend
+
 #### Continuous integration
+
 Created the .gitlab-ci.yml file setting up the enitire pipeline build for arduino and webapp
 Consistently worked with continuous deployment making sure no new code breaks existing features
+
 #### Documentation
+
 Created templates for issue creation (feature, bug, task)
 Created template for merge request (default)
 Created guideline for merge request (including issue creation, branches & commits (later refined by Zaria))
 
-
 ### Zaria Wiskari
-#### Documentation 
+
+#### Documentation
+
 Organisation of it
 Sprint plan template
 Sprint review template
 Sprint retro template
-Branch creation 
+Branch creation
 Issue creation
 Definition of Done
 Merge Request (Vera created it, I just refined it)
 In-charge of release
+
 #### Alarm logic
+
 Hardcoded the differences between Normal, Warning, and Alarm logic for the different sensors
 Made the system be able to disarm/arm itself from the WIO A button (top right), which is connected to the UI and arms/disarms if pressed on (vice versa)
 
 ### Saga Rennemo
+
 #### Authentication & User Management
+
 Login and sign-up pages
 Household system for shared settings between users
+
 #### Alarm Control & MQTT Communication
+
 Alarm control section of the home page
 PIN authentication for arming/disarming and sensor toggling
 MQTT topics for sensor and system state commands from the frontend
 Arduino code updates for conditional alarm and warning states
 'Disabled' display for the web app and Wio Terminal when sensors are turned off
+
 #### State Management & Database Integration
+
 Initial Pinia and localStorage state management
 Refactored system state from Pinia to PostgreSQL database
 Backend API endpoints for settings, sensors, authentication and event logging
+
 #### Documentation
+
 Project README description, features, technologies used, disclaimer
 Issue creation
 
-### Milica Mandic
+### Milica Mandić
+
 #### Arduino & sensors
-Initial set up of sensors and connection
-Base arduino.ino code for all sensors
+
+Connecting all sensors to the WIO terminal and refining the sensor connection throughout the project based on teams needs
+Base arduino.ino code for all sensors and triggers
 Basic warning and alarm logic
-MQTT connecting and creating topics for sending sensor data from WIO terminal to the frontend
-Worked on setting up the new chainable RGB LED
+MQTT connecting/WIFI integration and creating topics for sending sensor data from WIO terminal to the frontend
+Wrote code and set up the new chainable RGB LED
+Error handling for:
+
+1. MQTT reconnecting and error messages on the WIO terminal
+2. WIFI reconnecting and connection check on the WIO terminal
+3. MQTT and WIFI stale data check for FRONTEND with different error messages based on priority
+
 #### Frontend
-Creating and designing the home.vue front page
-Connected Vue framework to the system with initial code push
+
+Coding HTML, CSS and designing the home.vue front page
+Vue framework setup to the system with initial code push
+
 #### Database
-Implementing the cloud-based database with displaying historical sensor trigger values
+
+Implementing the cloud-based database
+Creating the Event table
+Frontend and Backend code for saving the sensor-trigger data to the database and displaying it on the frontend.
+
 #### File structure
-Structuring-refactoring frontend and backend code within smaller-more concise files
+
+Structuring + refactoring frontend and backend code within smaller-more concise files.
+
 #### Documentation
-Frontend, backend and sensor connection guide and database connection guide
+
+Frontend, backend and sensor connection guide and database connection guide.
+Contributed with Zaria on Sprint2 plan and with the rest of the team on the ReadMe.
 
 ---
 
