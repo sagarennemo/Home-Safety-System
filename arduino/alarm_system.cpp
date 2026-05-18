@@ -20,11 +20,6 @@ void playTone(int pin, int frequency, int durationMs) {
 }
 
 void determineSystemState() {
-  if (!systemReady) {
-    currentState = ALARM;
-    return;
-  }
-
   if (systemArmed) {
 
     if (
