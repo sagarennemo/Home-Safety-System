@@ -295,7 +295,8 @@ onMounted(async () => {
           }
 
           // MOTION
-          const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
+          const motionValue =
+            data.motion === 'disabled' ? 'Disabled' : data.motion === 1 ? 'Detected' : 'Clear'
           sensorData.value.motion = motionValue
           if (data.motion === 1) {
             recordEvent('motion', 'Motion Detection', 'Motion was detected')
@@ -330,7 +331,8 @@ onMounted(async () => {
               recordEvent('dry', 'Humidity', `Low humidity: ${hum}`)
           }
           // FLAME
-          const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
+          const flameValue =
+            data.flame === 'disabled' ? 'Disabled' : data.flame === 1 ? 'Detected' : 'Clear'
           sensorData.value.flame = flameValue
           if (data.flame === 1) {
             recordEvent('flame', 'Flame Detection', 'Flame was detected')
