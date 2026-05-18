@@ -1,10 +1,9 @@
 #include "alarm_system.h"
 #include "config.h"
-#include <Adafruit_NeoPixel.h>
+#include <ChainableLED.h>
 
-#define RGB_LED_PIN D7
 //for the RGB LED
-Adafruit_NeoPixel rgbLed(1, RGB_LED_PIN, NEO_GRB + NEO_KHZ800);
+ChainableLED leds (D6, D8, 1 );
 // "helper" for speaker tone, cause tone() did not work
 void playTone(int pin, int frequency, int durationMs) {
 
@@ -54,22 +53,19 @@ void determineSystemState() {
 }
 
 void handleAlarmState() {
-  rgbLed.begin();
-
+  
   if (systemArmed) {
 
     if (currentState == ALARM) {
 
-      rgbLed.setPixelColor(0, rgbLed.Color(255, 0, 0));
-      rgbLed.show();
+      leds.setColorRGB(0, 255,0,0);
 
       playTone(speakerPin, 3000, 1000);
       playTone(speakerPin, 1000, 50);
 
     } else if (currentState == WARNING) {
 
-      rgbLed.setPixelColor(0, rgbLed.Color(255, 0, 0));
-      rgbLed.show();
+      leds.setColorRGB(0, 255,0,0);
 
       analogWrite(WIO_BUZZER, 128);
 
@@ -79,8 +75,7 @@ void handleAlarmState() {
 
     } else {
 
-      rgbLed.setPixelColor(0, rgbLed.Color(0, 255, 0));
-      rgbLed.show();
+      leds.setColorRGB(0, 0,255,0);
 
       analogWrite(WIO_BUZZER, 0);
 
@@ -88,7 +83,6 @@ void handleAlarmState() {
     }
   } else {
 
-    rgbLed.setPixelColor(0, rgbLed.Color(0, 255, 0));
-    rgbLed.show();
+    leds.setColorRGB(0, 0,255,0);
   }
 }
