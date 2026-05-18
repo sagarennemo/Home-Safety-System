@@ -22,6 +22,7 @@ build-arduino:
     - arduino-cli lib install "Seeed Arduino rpcWiFi"
     - arduino-cli lib install "MQTT"
     - arduino-cli lib install "ArduinoJson"
+    - arduino-cli lib install "Grove - Chainable RGB LED"
     - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
 
 
