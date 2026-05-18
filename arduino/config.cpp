@@ -9,11 +9,11 @@ const char* TOPIC_CONFIG = "home/wio/config";
 const char* ssid = "Zaria";
 const char* password = "Angelica";
 
-int speakerPin = D5;
+int speakerPin = D3;
 int loudnessPin = A0;
-int motionPin = D2;
-int flamePin = D4;
-int redLedPin = D7;
+int motionPin = D4;
+int flamePin = D2;
+
 
 int loudness = 0;
 int motion = 0;

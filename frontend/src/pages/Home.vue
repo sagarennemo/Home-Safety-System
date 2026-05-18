@@ -9,6 +9,8 @@
 
     <header class="header">
       <h2 id="MyHome-text">My <b>Home</b></h2>
+      <h3>Welcome {{ auth.name }}</h3>
+      <h3>Household ID: {{ auth.householdId }}</h3>
     </header>
 
     <div v-if="mqttError" class="error-banner error-banner--critical">
@@ -19,9 +21,14 @@
     </div>
 
     <AlarmControl
+      v-if="dbSettings"
       :sensorData="sensorData"
+      :sensorStates="sensorStates"
+      :dbSettings="dbSettings"
       @alarm-triggered="isAlarmTriggered = $event"
       @mqtt-publish="handleMqttPublish"
+      @sensor-toggled="({ id, enabled }) => (sensorStates[id] = enabled)"
+      @armed-changed="(val) => (dbSettings.is_armed = val)"
     />
 
     <div class="sensors-row">
@@ -41,7 +48,7 @@
         <p>{{ sensorData.loudness }}</p>
         <p v-if="isInactive.loudness">
           Value has been stale for
-          {{ Math.floor((now - lastChange.loudness.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.loudness.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
 
@@ -69,7 +76,7 @@
         <p :class="{ inactive: isInactive.temperature }">{{ sensorData.temperature }}</p>
         <p v-if="isInactive.temperature">
           Value has been stale for
-          {{ Math.floor((now - lastChange.temperature.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.temperature.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
 
@@ -87,25 +94,38 @@
         <p :class="{ inactive: isInactive.humidity }">{{ sensorData.humidity }}</p>
         <p v-if="isInactive.humidity">
           Value has been stale for
-          {{ Math.floor((now - lastChange.humidity.value) / 60000) }} mins
+          {{ Math.floor((now - lastChange.humidity.value) / (12 * 60 * 60 * 1000)) }} hours
         </p>
       </div>
     </div>
 
-    <EventHistory :activity="settings.activity" />
+    <EventHistory />
+
+    <button class="logout-btn" @click="handleLogout">Log Out</button>
   </main>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
+import { useAuthStore } from '@/stores/auth'
+import { useRouter } from 'vue-router'
 import mqtt from 'mqtt'
 import AlarmControl from './components/AlarmControl.vue'
 import EventHistory from './components/EventHistory.vue'
 
 const settings = useSettingsStore()
+const auth = useAuthStore()
+const router = useRouter()
 
+const sensorStates = ref({})
 const isAlarmTriggered = ref([])
+const dbSettings = ref(null)
+
+function handleLogout() {
+  auth.logout()
+  router.replace('/')
+}
 
 const sensorData = ref({
   loudness: '--',
@@ -123,8 +143,8 @@ const mqttError = computed(() => {
   return `MQTT connection lost - status: ${mqttStatus.value}. Live data is not available currently.`
 })
 
-const STALE_THRESHOLD = 5 * 60 * 1000 //becomes stale if there is no message for 5 mins
-const lastMessageAt = ref(null)
+const STALE_THRESHOLD = 2 * 60 * 1000 //becomes stale if there is no message for 2 mins
+const lastMessageAt = ref(null) //keeping a timestamp here of the last received message
 const now = ref(Date.now())
 
 const sensorStale = computed(() => {
@@ -169,115 +189,176 @@ const isInactive = ref({
   loudness: false,
 })
 
-const INACTIVE_LIMIT = 5 * 60 * 1000
-
 let nowTimer = null
 let inactivityTimer = null
 let client = null
+
+//Database event recording ----------------------------------------------------------------
+const API = 'http://localhost:3000'
+
+async function recordEvent(type, sensor, message) {
+  if (!dbSettings.value?.is_armed) return // AC 5.4.1: only store when armed
+
+  try {
+    await fetch(`${API}/events/${auth.householdId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, sensor, message }),
+    })
+  } catch (err) {
+    console.error('Failed to record event:', err)
+  }
+}
 
 function handleMqttPublish({ topic, message, options }) {
   if (client) client.publish(topic, message, options)
 }
 
-onMounted(() => {
-  nowTimer = setInterval(() => {
-    now.value = Date.now()
-  }, 1000)
+onMounted(async () => {
+  try {
+    const settingsResponse = await fetch(`${API}/settings/${auth.householdId}`)
+    dbSettings.value = await settingsResponse.json()
+    nowTimer = setInterval(() => {
+      now.value = Date.now()
+    }, 1000)
 
-  inactivityTimer = setInterval(() => {
-    const currentTime = Date.now()
-    isInactive.value.temperature = currentTime - lastChange.temperature.value > INACTIVE_LIMIT
-    isInactive.value.humidity = currentTime - lastChange.humidity.value > INACTIVE_LIMIT
-    isInactive.value.loudness = currentTime - lastChange.loudness.value > INACTIVE_LIMIT
-  }, 1000)
+    inactivityTimer = setInterval(() => {
+      const now = Date.now()
 
-  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
+      // Hour input * milliseconcs
+      isInactive.value.temperature =
+        now - lastChange.temperature.value > dbSettings.value.inactive_limit * (60 * 60 * 1000)
 
-  client.on('connect', () => {
-    mqttStatus.value = 'Connected'
-    client.subscribe('home/wio/sensors')
-    client.subscribe('home/wio/state')
-    client.subscribe('home/wio/sensorstate/+')
+      isInactive.value.humidity =
+        now - lastChange.humidity.value > dbSettings.value.inactive_limit * (60 * 60 * 1000)
 
-    client.publish(`home/vue/commands`, settings.isArmed ? 'armed' : 'disarmed', {
-      retain: true,
-      qos: 1,
-    })
-    settings.sensors.forEach((sensor) => {
-      client.publish(`home/vue/${sensor.id}`, sensor.enabled ? 'on' : 'off', {
-        retain: true,
-        qos: 1,
+      isInactive.value.loudness =
+        now - lastChange.loudness.value > dbSettings.value.inactive_limit * (60 * 60 * 1000)
+    }, 1000)
+
+    client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt')
+    if (client) {
+      client.on('connect', async () => {
+        mqttStatus.value = 'Connected'
+        client.subscribe('home/wio/sensors')
+        client.subscribe('home/wio/state')
+        client.subscribe('home/wio/sensorstate/+')
+
+        client.publish(`home/vue/commands`, dbSettings.value.is_armed ? 'armed' : 'disarmed', {
+          retain: true,
+          qos: 1,
+        })
+
+        try {
+          const response = await fetch(`${API}/sensors/${auth.householdId}`)
+          const dbSensors = await response.json()
+
+          // MQTT publish using DB values
+          dbSensors.forEach((sensor) => {
+            sensorStates.value[sensor.sensor_id] = sensor.sensor_enabled
+            client.publish(`home/vue/${sensor.sensor_id}`, sensor.sensor_enabled ? 'on' : 'off', {
+              retain: true,
+              qos: 1,
+            })
+          })
+        } catch (err) {
+          console.error('Failed to fetch settings:', err)
+        }
       })
-    })
-  })
+      client.on('message', (topic, message) => {
+        if (topic === 'home/wio/state') {
+          dbSettings.is_armed = message.toString() === 'armed'
+          return
+        }
+        if (topic.startsWith('home/wio/sensorstate/')) {
+          const sensorId = topic.split('/').pop()
+          const sensor = settings.sensors.find((s) => s.id === sensorId)
+          if (sensor) {
+            sensorStates.value[sensorId] = message.toString() === 'on'
+          }
+          return
+        }
+        try {
+          const raw = message.toString().replace(/:\s*nan/gi, ': null') // replace nan with null
+          const data = JSON.parse(raw)
+          // LOUDNESS
+          if (data.loudness !== previousValues.loudness) {
+            previousValues.loudness = data.loudness
+            lastChange.loudness.value = Date.now()
+          }
 
-  client.on('message', (topic, message) => {
-    if (topic === 'home/wio/state') {
-      settings.isArmed = message.toString() === 'armed'
-      return
+          sensorData.value.loudness = data.loudness
+
+          if (data.loudness > dbSettings.value.max_noise) {
+            // this threshold needs to be adjusted by Vera to match users needs
+            recordEvent('sound', 'Sound', `Loudness detected: ${data.loudness}`)
+          }
+
+          // MOTION
+          const motionValue =
+            data.motion === 'disabled' ? 'Disabled' : data.motion === 1 ? 'Detected' : 'Clear'
+          sensorData.value.motion = motionValue
+          if (data.motion === 1) {
+            recordEvent('motion', 'Motion Detection', 'Motion was detected')
+          }
+
+          const temp =
+            data.temperature === 'disabled' ? 'Disabled' : data.temperature.toFixed(1) + ' °C'
+          if (temp !== previousValues.temperature) {
+            previousValues.temperature = temp
+            lastChange.temperature.value = Date.now()
+          }
+          sensorData.value.temperature = temp
+
+          if (data.temperature !== null && data.temperature !== 'disabled') {
+            if (data.temperature > dbSettings.value.max_temp)
+              recordEvent('heat', 'Temperature', `High temperature: ${temp}`)
+            if (data.temperature < dbSettings.value.min_temp)
+              recordEvent('cold', 'Temperature', `Low temperature: ${temp}`)
+          }
+
+          const hum = data.humidity === 'disabled' ? 'Disabled' : data.humidity.toFixed(1) + ' %'
+          if (hum !== previousValues.humidity) {
+            previousValues.humidity = hum
+            lastChange.humidity.value = Date.now()
+          }
+          sensorData.value.humidity = hum
+
+          if (data.humidity !== null && data.humidity !== 'disabled') {
+            if (data.humidity > dbSettings.value.max_hum)
+              recordEvent('wet', 'Humidity', `High humidity: ${hum}`)
+            if (data.humidity < dbSettings.value.min_hum)
+              recordEvent('dry', 'Humidity', `Low humidity: ${hum}`)
+          }
+          // FLAME
+          const flameValue =
+            data.flame === 'disabled' ? 'Disabled' : data.flame === 1 ? 'Detected' : 'Clear'
+          sensorData.value.flame = flameValue
+          if (data.flame === 1) {
+            recordEvent('flame', 'Flame Detection', 'Flame was detected')
+          }
+          lastMessageAt.value = now.value
+        } catch (error) {
+          console.error('Bad MQTT message:', error)
+        }
+      })
+
+      client.on('error', (err) => {
+        mqttStatus.value = 'Error: ' + err.message
+      })
+
+      client.on('offline', () => {
+        mqttStatus.value = 'Disconnected'
+      })
+
+      client.on('reconnect', () => {
+        mqttStatus.value = 'Reconnecting...'
+      })
     }
-    if (topic.startsWith('home/wio/sensorstate/')) {
-      const sensorId = topic.split('/').pop()
-      const sensor = settings.sensors.find((s) => s.id === sensorId)
-      if (sensor) {
-        sensor.enabled = message.toString() === 'on'
-      }
-      return
-    }
-    try {
-      const data = JSON.parse(message.toString())
-
-      // LOUDNESS
-      if (data.loudness !== previousValues.loudness) {
-        previousValues.loudness = data.loudness
-        lastChange.loudness.value = Date.now()
-      }
-
-      sensorData.value.loudness = data.loudness
-
-      // MOTION
-      const motionValue = data.motion === 1 ? 'Detected' : 'Clear'
-      sensorData.value.motion = motionValue
-
-      // TEMPERATURE
-      const temp = data.temperature.toFixed(1)
-      if (temp !== previousValues.temperature) {
-        previousValues.temperature = temp
-        lastChange.temperature.value = Date.now()
-      }
-      sensorData.value.temperature = temp
-
-      // HUMIDITY
-      const hum = data.humidity.toFixed(1)
-      if (hum !== previousValues.humidity) {
-        previousValues.humidity = hum
-        lastChange.humidity.value = Date.now()
-      }
-      sensorData.value.humidity = hum
-
-      // FLAME
-      const flameValue = data.flame === 1 ? 'Detected' : 'Clear'
-      sensorData.value.flame = flameValue
-
-      lastMessageAt.value = now
-    } catch (error) {
-      console.error('Bad MQTT message:', error)
-    }
-  })
-
-  client.on('error', (err) => {
-    mqttStatus.value = 'Error: ' + err.message
-  })
-
-  client.on('offline', () => {
-    mqttStatus.value = 'Disconnected'
-  })
-
-  client.on('reconnect', () => {
-    mqttStatus.value = 'Reconnecting...'
-  })
+  } catch (err) {
+    console.error('Failed to fetch settings:', err)
+  }
 })
-
 onUnmounted(() => {
   clearInterval(nowTimer)
   clearInterval(inactivityTimer)
@@ -419,5 +500,24 @@ onUnmounted(() => {
 .icon {
   width: 28px;
   height: 28px;
+}
+
+.logout-btn {
+  width: 100%;
+  max-width: 900px;
+  padding: 12px;
+  background-color: #054650;
+  color: white;
+  font-weight: bold;
+  font-size: 15px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 15px;
+}
+
+.logout-btn:hover {
+  opacity: 0.8;
+  text-decoration: underline;
 }
 </style>

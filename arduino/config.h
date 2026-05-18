@@ -24,7 +24,8 @@ extern int speakerPin;
 extern int loudnessPin;
 extern int motionPin;
 extern int flamePin;
-extern int redLedPin;
+extern int rgbClockPin;
+extern int rgbDataPin;
 
 // SENSOR VALUES
 extern int loudness;

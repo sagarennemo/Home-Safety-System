@@ -1,8 +1,9 @@
 #include "alarm_system.h"
 #include "config.h"
+#include <ChainableLED.h>
 
-bool systemReady = true;
-
+//for the RGB LED
+ChainableLED leds (D6, D8, 1 );
 // "helper" for speaker tone, cause tone() did not work
 void playTone(int pin, int frequency, int durationMs) {
 
@@ -44,7 +45,6 @@ void determineSystemState() {
 
       currentState = NORMAL;
     }
-
   } else {
 
     currentState = NORMAL;
@@ -52,19 +52,19 @@ void determineSystemState() {
 }
 
 void handleAlarmState() {
-
+  
   if (systemArmed) {
 
     if (currentState == ALARM) {
 
-      digitalWrite(redLedPin, HIGH);
+      leds.setColorRGB(0, 255,0,0);
 
       playTone(speakerPin, 3000, 1000);
       playTone(speakerPin, 1000, 50);
 
     } else if (currentState == WARNING) {
 
-      digitalWrite(redLedPin, HIGH);
+      leds.setColorRGB(0, 255,0,0);
 
       analogWrite(WIO_BUZZER, 128);
 
@@ -72,15 +72,16 @@ void handleAlarmState() {
 
       analogWrite(WIO_BUZZER, 0);
 
-      digitalWrite(redLedPin, LOW);
-
     } else {
 
-      digitalWrite(redLedPin, LOW);
+      leds.setColorRGB(0, 0,255,0);
 
       analogWrite(WIO_BUZZER, 0);
 
       digitalWrite(speakerPin, LOW);
     }
+  } else {
+
+    leds.setColorRGB(0, 0,255,0);
   }
 }
