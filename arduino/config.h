@@ -50,7 +50,7 @@ extern bool systemArmed;
 extern bool lastButtonState;
 
 // DHT
-#define DHTPIN D0
+#define DHTPIN 7
 #define DHTTYPE DHT11
 
 extern DHT dht;

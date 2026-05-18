@@ -15,15 +15,18 @@ void logError(const char* message) {
   tft.fillRect(0, 0, 320, 30, TFT_RED);
 
   tft.setCursor(5, 5);
+  tft.setTextSize(1);
   tft.setTextColor(TFT_WHITE, TFT_RED);
   tft.print(message);
 
+  tft.setTextSize(2);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
 }
 
 void updateDisplay() {
   tft.fillRect(20, 50, 280, 180, TFT_BLACK);
 
+  tft.setTextSize(2);
   tft.setCursor(20, 50);
   tft.print("Loudness: ");
   tft.print(loudnessEnabled ? String(loudness) : "Disabled");
@@ -47,7 +50,7 @@ void updateDisplay() {
   tft.print(flameEnabled ? String(flame) : "Disabled");
 
   tft.setCursor(20, 200);
-
+  tft.setTextSize(2);
   tft.setTextColor(
     systemArmed ? TFT_RED : TFT_GREEN,
     TFT_BLACK
@@ -63,7 +66,7 @@ void displayVerificationStart() {
   tft.fillRect(0, 30, 320, 200, TFT_BLACK);
   tft.setCursor(10, 40);
   tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-  tft.setTextSize(1);
+  tft.setTextSize(2);
   tft.println("Verifying Sensors...");
   delay(1000);
 }
@@ -75,7 +78,7 @@ void displaySensorResult (const char* sensorName, bool passed, bool isCritical) 
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.print(sensorName);
   tft.print(": ");
-  
+  tft.setTextSize(2);
   if (passed) {
     tft.setTextColor(TFT_GREEN, TFT_BLACK);
     tft.println("OK");
