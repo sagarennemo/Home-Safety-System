@@ -276,7 +276,7 @@ This project is for academic use. Licensing can be defined if the project is ext
 ---
 
 ## Authors
-```
+
 Systems development | Group 7 | University of Gothenburg | 2026
 
 **Saga Rennemo** - gusrennesa@student.gu.se
@@ -286,7 +286,7 @@ Systems development | Group 7 | University of Gothenburg | 2026
 **Milica Mandic** - gusmanmii@student.gu.se
 
 **Zaria Wiskari** - guswisza@student.gu.se
-```
+
 ---
 
 ## Disclaimer
