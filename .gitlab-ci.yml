@@ -1,0 +1,43 @@
+stages:
+  - arduino
+  - frontend
+
+build-arduino:
+  image: ubuntu:22.04
+  stage: arduino
+  tags:
+    - docker-build
+
+  before_script:
+    - chmod +x setup-build-env.sh
+    - ./setup-build-env.sh
+
+  script:
+    - export PATH=$PATH:/root/bin
+    - pwd
+    - cd arduino
+    - arduino-cli lib install "DHT sensor library"
+    - arduino-cli lib install "Adafruit Unified Sensor"
+    - arduino-cli lib install "Adafruit NeoPixel"
+    - arduino-cli lib install "Seeed Arduino rpcWiFi"
+    - arduino-cli lib install "MQTT"
+    - arduino-cli lib install "ArduinoJson"
+    - arduino-cli lib install "Grove - Chainable RGB LED"
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
+
+
+build-application:
+  image: node:20
+  stage: frontend
+
+  cache:
+    paths:
+      - .npm
+
+  before_script:
+    - cd frontend
+    - npm ci
+
+  script:
+    - npm run build
+

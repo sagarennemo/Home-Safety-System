@@ -2,4 +2,7 @@
 **/node_modules/
 **/.pio/
 .vscode
+.DS_Store
+.env
+
 

@@ -1,81 +1,108 @@
 <template>
-  <header class="border">
-    <img class="border-logo" src="/img/HomeSafetyLogo.png" alt="Home Saftey System" />
-    <span class="border-text">Home Saftey System</span>
-  </header>
-  <div class="background">
-    <div class="container">
-      <form class="form-container" @submit.prevent="handleLogin">
-        <div class="form-header">
-          <h2>Welcome back to the Home Safety System 👋</h2>
-          <p>Please enter your details to sign in</p>
-        </div>
-        <div class="input-group">
-          <input
-            id="username"
-            v-model="username"
-            type="text"
-            class="input-field"
-            placeholder="Enter Username"
-            required
-          />
-        </div>
-        <div class="input-group">
-          <input
-            id="pin"
-            v-model="pin"
-            type="password"
-            class="input-field"
-            placeholder="Enter Your Pin"
-            maxlength="4"
-            inputmode="numeric"
-            required
-          />
-        </div>
-
-        <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-
-        <div class="input-group checkbox">
-          <div class="form-col remember">
-            <input type="checkbox" id="remember-me" class="checkbox-field" />
-            <label for="remember-me">Remember me</label>
+  <main class="login">
+    <header class="border">
+      <img class="logo" src="/img/HomeSafetyLogo.svg" alt="Home Saftey System" />
+    </header>
+    <div class="background">
+      <div class="container">
+        <form class="form-container" @submit.prevent="handleLogin">
+          <div class="form-header">
+            <h2>Welcome back to the Home Safety System 👋</h2>
+            <p>Please enter your details to sign in</p>
           </div>
-          <div class="form-col">
-            <a href="#" class="form-link">Forgot password?</a>
+          <div class="input-group">
+            <input
+              id="username"
+              v-model="username"
+              type="text"
+              class="input-field"
+              placeholder="Enter Username"
+              required
+            />
           </div>
-        </div>
-        <button type="submit" class="form-btn">Sign In</button>
-      </form>
+          <div class="input-group">
+            <input
+              id="pin"
+              v-model="pin"
+              type="password"
+              class="input-field"
+              placeholder="Enter Your Pin"
+              maxlength="4"
+              inputmode="numeric"
+              required
+            />
+          </div>
+
+          <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+          <div class="input- group checkbox">
+            <div class="remember">
+              <input type="checkbox" id="remember-me" class="checkbox-field" />
+              <label for="remember-me">Remember me</label>
+            </div>
+            <div class="form-col">
+              <p>Don't have an account? <router-link to="/signup">Sign up</router-link></p>
+            </div>
+          </div>
+          <button type="submit" class="form-btn">Sign In</button>
+        </form>
+      </div>
     </div>
-  </div>
+  </main>
 </template>
 
-<script>
-export default {
-  data() {
-    return {
-      username: '',
-      pin: '',
-      errorMessage: '',
-    }
-  },
-  methods: {
-    handleLogin() {
-      const usrname = 'admin'
-      const pinCode = '1234'
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
-      if (this.username === usrname && this.pin === pinCode) {
-        this.$router.push('/home')
-        console.log('Log in successful')
-      } else {
-        this.errorMessage = 'Wrong username or pin, try again.'
+const router = useRouter()
+const auth = useAuthStore()
+
+const username = ref('')
+const pin = ref('')
+const errorMessage = ref('')
+
+const API = 'http://localhost:3000'
+
+async function handleLogin() {
+  try {
+    const response = await fetch(`${API}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username.value, pin: pin.value }),
+    })
+    const data = await response.json()
+    if (response.ok) {
+      auth.username = data.username
+      auth.name = data.name
+      auth.email = data.email
+      auth.householdMembers = data.householdMembers
+      auth.householdId = data.householdId
+      router.replace('/home')
+    } else {
+      if (response.status === 404) {
+        errorMessage.value = data.error
+        username.value = ''
+        pin.value = ''
+      } else if (response.status === 400) {
+        errorMessage.value = data.error
+        pin.value = ''
       }
-    },
-  },
+    }
+  } catch (err) {
+    console.error('Log in error:', err)
+    errorMessage.value = 'Something went wrong'
+  }
 }
 </script>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+.login {
+  font-family: 'Roboto', sans-serif;
+  font-weight: 600;
+}
 .background {
   display: flex;
   flex-direction: column;
@@ -86,24 +113,26 @@ export default {
 }
 
 .border {
-  background-color: #054650;
-  align-self: stretch;
-  padding: 5px;
+  width: 100%;
+  background: #054650;
+  box-shadow: 0 4px 4px rgba(0, 0, 1, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-}
-
-.border-logo {
-  width: 40px;
+  padding: 8px 16px;
+  position: fixed;
+  top: 0;
+  left: 0;
   height: 40px;
+  z-index: 1000;
 }
 
-.border-text {
-  background-image: linear-gradient(to right, #3592ff, #4cadfd, #07ebfd);
-  color: transparent;
-  background-clip: text;
+.logo {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 250px;
+  height: auto;
 }
 
 .container {
@@ -151,6 +180,7 @@ export default {
   border-radius: 15px;
   width: 100%;
   outline: none;
+  cursor: text;
 }
 
 .checkbox {
