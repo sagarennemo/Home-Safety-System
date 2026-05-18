@@ -85,7 +85,7 @@ void displaySensorResult (const char* sensorName, bool passed, bool isCritical) 
   }
   
   lineNum += 30;  
-  delay(500);
+  delay(100);
 }
 
 void displayVerificationSummary(int failedCount, bool criticalFailed, const char* failedSensors) {
@@ -109,7 +109,7 @@ void displayVerificationSummary(int failedCount, bool criticalFailed, const char
     tft.println("ALL SENSORS OK!");
   }
   
-  delay(3000);
+  delay(500);
 }
 
 void displaySystemHalted() {
