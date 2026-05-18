@@ -296,7 +296,7 @@ onMounted(async () => {
 
           // MOTION
           const motionValue =
-            data.motion === 'disabled' ? 'disbled' : data.motion === 1 ? 'Detected' : 'Clear'
+            data.motion === 'disabled' ? 'Disabled' : data.motion === 1 ? 'Detected' : 'Clear'
           sensorData.value.motion = motionValue
           if (data.motion === 1) {
             recordEvent('motion', 'Motion Detection', 'Motion was detected')
