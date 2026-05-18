@@ -1,6 +1,9 @@
 #include "config.h"
 #include "display_manager.h"
 
+extern void updateDisplay();
+extern MQTTClient mqttClient;
+
 void setupPins() {
   pinMode(speakerPin, OUTPUT);
   pinMode(motionPin, INPUT);
@@ -19,11 +22,8 @@ void handleButtonToggle() {
 
   if (lastButtonState == HIGH && currentButtonState == LOW) {
     systemArmed = !systemArmed;
-
-    mqttClient.publish(
-      "home/wio/state",
-      systemArmed ? "armed" : "disarmed"
-    );
+    updateDisplay();
+    mqttClient.publish("home/wio/state", systemArmed ? "armed" : "disarmed");
   }
 
   lastButtonState = currentButtonState;

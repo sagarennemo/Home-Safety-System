@@ -49,7 +49,7 @@ void loop() {
   mqttReconnect();
 
   handleButtonToggle();
-
+  
   readSensors();
 
   updateDisplay();
