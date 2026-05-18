@@ -79,7 +79,7 @@ The frontend and backend continuously communicate through the HiveMQ MQTT broker
 ---
 
 ## File structure
-
+```
 root
 ├── arduino
 │ ├── bin
@@ -119,7 +119,7 @@ root
 ├── package.json
 ├── package-lock.json
 └── setup-build-env.sh
-
+```
 
 ## Installation
 
