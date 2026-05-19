@@ -77,6 +77,10 @@ The frontend and backend continuously communicate through the HiveMQ MQTT broker
 **Version control**: Git, Gitlab
 
 ---
+## Components
+
+![image info](files/images/system_architecture.drawio.png)
+
 ## Hardware 
 
 [Detailed hardware wiki page](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/wikis/System-Usage-and-SetUp-Guides/List-of-sensors-and-components)
