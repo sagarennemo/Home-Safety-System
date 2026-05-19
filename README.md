@@ -173,6 +173,18 @@ Arduino IDE
 
 **In order to connect the WIO terminal to WIFI, make sure you edit the SSID and password variables in arduino/config.cpp using your own HOTSPOT with "maximize compatibility" turned on on Apple devices."**
 
+## CI pipeline
+
+### Build Arduino
+Building the arduino component is done using a docker runner with a Linux platform and Ubuntu image. Together they have the built in Advanced Package Tool (APT), which installs, updates and manages software packages in a shell script. Moving to the arduino directory the yml file downloads all used libraries that are not included in the Seeeduino:samd board, which is compiled last. 
+If building onto Seeed Arduino further, and installing additional libraries, they need to be downloaded in .gitlab-ci.yml for the file to compile. Do this by adding the line "- arduino-cli lib install <library-name>" below current installations in build-arduino -> script.
+
+### Build application
+Building the application is not as extensive as the hardware. It uses a Node image, which is what Vue is built on top of. Before installing npm through npm ci, which is used for automated environments, the path is directed to the frontend folder. The script runs npm run build, which converts the code to executable in Node.js or browser.
+
+### Other components
+For continued development these two components will be sufficient for any new code regarding Vue, Node and Arduino. If adding other components to the system, they will need to be built separately in the .gitlab-ci.yml file.
+
 ## Build status
 
 [![pipeline status](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/badges/main/pipeline.svg)](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/pipelines)
