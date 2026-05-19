@@ -26,15 +26,15 @@ void handleButtonToggle() {
 
     String stateMsg = systemArmed ? "armed" : "disarmed";
     
-  mqttClient.publish("home/wio/state", stateMsg);
-  mqttClient.publish("home/vue/commands", stateMsg);
+    mqttClient.publish("home/wio/state", stateMsg);
+    mqttClient.publish("home/vue/commands", stateMsg);
   }
 
   lastButtonState = currentButtonState;
 }
 
 void readSensors() {
-  if (loudnessEnabled) {
+    if (loudnessEnabled) {
     loudness = analogRead(loudnessPin);
   }
 
@@ -45,7 +45,6 @@ void readSensors() {
   if (flameEnabled) {
     flame = digitalRead(flamePin);
   }
-
   if (tempAndHumEnabled) {
     humidity = dht.readHumidity();
     temperature = dht.readTemperature();
@@ -56,62 +55,28 @@ bool verifySensors() {
   bool allCriticalOK = true;
   int failedCount = 0;
   String failedSensors = "";
-
   displayVerificationStart();
-
-  pinMode(flamePin, INPUT);
-  int flameTest = digitalRead(flamePin);
-  bool flameOK = (flameTest == HIGH || flameTest == LOW);
-  displaySensorResult("Flame Sensor", flameOK, true);
-  if (!flameOK) {
-    failedSensors += "Flame ";
-    allCriticalOK = false;
-    failedCount++;
-  }
   
-  pinMode(motionPin, INPUT);
-  int testMotion = digitalRead(motionPin);
-  bool motionOK = (testMotion == HIGH || testMotion == LOW);
-  displaySensorResult("Motion Sensor", motionOK, true);
-  if (!motionOK) {
-    failedSensors += "Motion ";
-    allCriticalOK = false;
-    failedCount++;
-  }
-
-    pinMode(loudnessPin, INPUT);
-  int testLoudness = analogRead(loudnessPin);
-  bool soundOK = (testLoudness >= 0 && testLoudness <= 1023);
-  displaySensorResult("Sound Sensor", soundOK, false);
-  if (!soundOK) {
-    failedSensors += "Sound ";
-    failedCount++;
-  }
-
   dht.begin();
-  delay(100);
+  delay(2000);
   float testTemp = dht.readTemperature();
   float testHum = dht.readHumidity();
-  bool dhtOK = (!isnan(testTemp) && !isnan(testHum));
+  bool dhtOK = (!isnan(testTemp) && !isnan(testHum) && testTemp > -10 && testTemp < 80 && testHum >= 0 && testHum <= 100);
   displaySensorResult("Temp/Humidity", dhtOK, false);
   if (!dhtOK) {
     failedSensors += "DHT11 ";
     failedCount++;
   }
 
-  displayVerificationSummary(failedCount, !allCriticalOK, failedSensors.c_str());
+  displayVerificationSummary(failedCount, false, failedSensors.c_str());
 
   if (failedCount > 0) {
     Serial.println("=== SENSOR VERIFICATION FAILED ===");
     Serial.print("Failed sensors: ");
     Serial.println(failedSensors);
-    if (!allCriticalOK) {
-      Serial.println("CRITICAL: Flame or Motion sensor failed - system halted");
-    }
   } else {
-    Serial.println("NON-CRITICAL: Continuing with available sensors");
     Serial.println("=== ALL SENSORS VERIFIED SUCCESSFULLY ===");
   }
   
-  return allCriticalOK;
+  return true;
 }

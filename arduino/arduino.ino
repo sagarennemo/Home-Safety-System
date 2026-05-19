@@ -21,15 +21,7 @@ void setup() {
   tft.println("SYSTEM STARTUP");
   tft.setTextSize(1);
 
-  bool sensorsOK = verifySensors();
-
-  if (!sensorsOK) {
-    systemOperational = false;
-    displaySystemHalted();
-    while(1) {
-      delay(1000); 
-    }
-  }
+  verifySensors();
 
   systemOperational = true;
 
@@ -37,7 +29,7 @@ void setup() {
   setupMQTT();
 
   tft.fillScreen(TFT_BLACK);
-  }
+}
 
 void loop() {
   if (!systemOperational){
@@ -58,23 +50,20 @@ void loop() {
 
   handleAlarmState();
 
-  // JSON
   String payload = "{";
   payload += "\"loudness\":" + (systemArmed && loudnessEnabled ? String(loudness) : "\"Disabled\"") + ",";
   payload += "\"motion\":" + (systemArmed && motionEnabled ? String(motion) : "\"disabled\"") + ",";
   payload += "\"temperature\":" + (systemArmed && tempAndHumEnabled ? String(temperature) : "\"disabled\"") + ",";
   payload += "\"humidity\":" + (systemArmed && tempAndHumEnabled ? String(humidity) : "\"disabled\"") + ",";
-  payload += "\"flame\":"  + (systemArmed && flameEnabled ? String(flame) : "\"disabled\"") + ",";
-  payload += "\"armed\":"  + String(systemArmed ? "true" : "false");
+  payload += "\"flame\":" + (systemArmed && flameEnabled ? String(flame) : "\"disabled\"") + ",";
+  payload += "\"armed\":" + String(systemArmed ? "true" : "false");
   payload += "}";
 
-// Publish
-bool ok = mqttClient.publish("home/wio/sensors", payload);
+  bool ok = mqttClient.publish("home/wio/sensors", payload);
 
-Serial.print("Publish: ");
-Serial.println(ok ? "SUCCESS" : "FAIL");
-
-Serial.println(payload);
+  Serial.print("Publish: ");
+  Serial.println(ok ? "SUCCESS" : "FAIL");
+  Serial.println(payload);
 
   delay(1000);
 }
