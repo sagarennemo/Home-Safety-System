@@ -4,7 +4,7 @@
 
 //for the RGB LED
 ChainableLED leds (D6, D8, 1 );
-// "helper" for speaker tone, cause tone() did not work
+// "helper" for speaker tone, because tone() did not work
 void playTone(int pin, int frequency, int durationMs) {
 
   long halfPeriod = 1000000L / frequency / 2;
