@@ -89,7 +89,7 @@ bool verifySensors() {
   }
 
   dht.begin();
-  delay(200);  // Give DHT time to stabilize
+  delay(100);
   float testTemp = dht.readTemperature();
   float testHum = dht.readHumidity();
   bool dhtOK = (!isnan(testTemp) && !isnan(testHum));

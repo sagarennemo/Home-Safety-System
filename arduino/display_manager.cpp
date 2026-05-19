@@ -12,10 +12,10 @@ void setupDisplay() {
 void logError(const char* message) {
   Serial.println(message);
 
-  tft.fillRect(0, 0, 320, 30, TFT_RED);
+  tft.fillRect(0, 0, 320, 40, TFT_RED);
 
   tft.setCursor(5, 5);
-  tft.setTextSize(1);
+  tft.setTextSize(2);
   tft.setTextColor(TFT_WHITE, TFT_RED);
   tft.print(message);
 
@@ -68,7 +68,7 @@ void displayVerificationStart() {
   tft.setTextColor(TFT_YELLOW, TFT_BLACK);
   tft.setTextSize(2);
   tft.println("Verifying Sensors...");
-  delay(1000);
+  delay(50);
 }
 
 void displaySensorResult (const char* sensorName, bool passed, bool isCritical) {
@@ -88,7 +88,7 @@ void displaySensorResult (const char* sensorName, bool passed, bool isCritical) 
   }
   
   lineNum += 30;  
-  delay(100);
+  delay(20);
 }
 
 void displayVerificationSummary(int failedCount, bool criticalFailed, const char* failedSensors) {
@@ -112,7 +112,7 @@ void displayVerificationSummary(int failedCount, bool criticalFailed, const char
     tft.println("ALL SENSORS OK!");
   }
   
-  delay(500);
+  delay(100);
 }
 
 void displaySystemHalted() {
