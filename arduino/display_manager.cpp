@@ -75,7 +75,7 @@ void displaySensorResult(const char* sensorName, bool passed, bool isCritical) {
   delay(20);
 }
 
-void displayVerificationSummary(int failedCount, bool criticalFailed, const char* failedSensors) {
+void displayVerificationSummary(int failedCount, const char* failedSensors) {
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setCursor(10, 200);
   if (failedCount > 0) {
