@@ -82,16 +82,9 @@ void displayVerificationSummary(int failedCount, bool criticalFailed, const char
     tft.setTextColor(TFT_RED, TFT_BLACK);
     tft.print("FAILED: ");
     tft.println(failedSensors);
-    if (criticalFailed) {
-      tft.setCursor(10, 220);
-      tft.setTextColor(TFT_RED, TFT_BLACK);
-      tft.print("CRITICAL ERROR!");
-      tft.setCursor(10, 240);
-      tft.print("System cannot start");
-    }
   } else {
     tft.setTextColor(TFT_GREEN, TFT_BLACK);
     tft.println("DHT11 SENSOR OK!");
   }
   delay(100);
-}3
+}
