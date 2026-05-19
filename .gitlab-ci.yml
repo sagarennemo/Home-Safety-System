@@ -1,39 +1,37 @@
-image: python:3.11
-
 stages:
   - arduino
   - frontend
 
-variables:
-  GIT_STRATEGY: clone
-
 build-arduino:
   image: ubuntu:22.04
   stage: arduino
-  
-  cache:
-    paths:
-      - /arduino
-  
+
+  tags:
+    - docker-build
 
   before_script:
-    - apt-get update
-    - apt-get install -y curl git python3 ca-certificates
-    - curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
-    - export PATH="$PWD/bin:$PATH"
-    - arduino-cli config init
-    - arduino-cli core update-index
-    - arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
-    - arduino-cli core install esp32:esp32
+    - chmod +x setup-build-env.sh
+    - ./setup-build-env.sh
 
   script:
-    - curl -L https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh -o install.sh
-    - bash -x install.sh
-    
+    - export PATH=$PATH:/root/bin
+    - pwd
+    - cd arduino
+    - arduino-cli lib install "DHT sensor library"
+    - arduino-cli lib install "Adafruit Unified Sensor"
+    - arduino-cli lib install "Adafruit NeoPixel"
+    - arduino-cli lib install "Seeed Arduino rpcWiFi"
+    - arduino-cli lib install "MQTT"
+    - arduino-cli lib install "ArduinoJson"
+    - arduino-cli lib install "Grove - Chainable RGB LED"
+    - arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal
 
 build-application:
   image: node:20
   stage: frontend
+
+  tags:
+    - docker-build
 
   cache:
     paths:
@@ -45,4 +43,3 @@ build-application:
 
   script:
     - npm run build
-
