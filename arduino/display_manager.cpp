@@ -94,19 +94,4 @@ void displayVerificationSummary(int failedCount, bool criticalFailed, const char
     tft.println("DHT11 SENSOR OK!");
   }
   delay(100);
-}
-
-void displaySystemHalted() {
-  tft.fillScreen(TFT_RED);
-  tft.setTextColor(TFT_WHITE, TFT_RED);
-  tft.setCursor(10, 60);
-  tft.setTextSize(2);
-  tft.println("SYSTEM HALTED");
-  tft.setCursor(10, 100);
-  tft.setTextSize(1);
-  tft.println("Critical sensor failure");
-  tft.setCursor(10, 130);
-  tft.println("Check connections and");
-  tft.setCursor(10, 150);
-  tft.println("restart the system");
-}
+}3

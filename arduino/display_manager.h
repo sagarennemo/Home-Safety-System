@@ -8,6 +8,5 @@ void logError(const char* message);
 void displayVerificationStart();
 void displaySensorResult(const char* sensorName, bool passed, bool isCritical);
 void displayVerificationSummary(int failedCount, bool criticalFailed, const char* failedSensors);
-void displaySystemHalted();
 
 #endif
