@@ -77,6 +77,19 @@ The frontend and backend continuously communicate through the HiveMQ MQTT broker
 **Version control**: Git, Gitlab
 
 ---
+## Hardware 
+
+[Detailed hardware wiki page](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/wikis/System-Usage-and-SetUp-Guides/List-of-sensors-and-components)
+
+1. Wio Terminal
+2. PIR Motion Sensor
+3. Flame Sensor
+4. Loudness Sensor
+5. Temperature and Humidity Sensor
+6. Grove Chainable RBG LED
+7. Speaker (Buzzer)
+8. WIO Chassis Battery
+
 
 ## File structure
 ```
@@ -121,7 +134,7 @@ root
 └── setup-build-env.sh
 ```
 
-## Installation
+## Installation and System Usage
 
 **Prerequisites**
 Before getting started, make sure you have the following installed:
@@ -153,6 +166,8 @@ Arduino IDE
 3. Install required libraries
    Go to Sketch → Include Library → Manage Libraries and install the libraries as written in the wiki:
    (https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/wikis/System-Usage-and-SetUp-Guides/Frontend,-Backend-and-Wio-Terminal-SetUp-guide)
+
+**In order to connect the WIO terminal to WIFI, make sure you edit the SSID and password variables in arduino/config.cpp using your own HOTSPOT with "maximize compatibility" turned on on Apple devices."**
 
 ## Build status
 
