@@ -34,7 +34,7 @@ void handleButtonToggle() {
 }
 
 void readSensors() {
-    if (loudnessEnabled) {
+  if (loudnessEnabled) {
     loudness = analogRead(loudnessPin);
   }
 
@@ -45,16 +45,20 @@ void readSensors() {
   if (flameEnabled) {
     flame = digitalRead(flamePin);
   }
+  
   if (tempAndHumEnabled) {
     humidity = dht.readHumidity();
     temperature = dht.readTemperature();
+    
+    if (isnan(humidity) || isnan(temperature)) {
+      humidity = 0;
+      temperature = 0;
+    }
   }
 }
 
+// message for serial monitor
 bool verifySensors() {
-  bool allCriticalOK = true;
-  int failedCount = 0;
-  String failedSensors = "";
   displayVerificationStart();
   
   dht.begin();
@@ -63,20 +67,13 @@ bool verifySensors() {
   float testHum = dht.readHumidity();
   bool dhtOK = (!isnan(testTemp) && !isnan(testHum) && testTemp > -10 && testTemp < 80 && testHum >= 0 && testHum <= 100);
   displaySensorResult("Temp/Humidity", dhtOK, false);
-  if (!dhtOK) {
-    failedSensors += "DHT11 ";
-    failedCount++;
-  }
 
-  displayVerificationSummary(failedCount, false, failedSensors.c_str());
-
-  if (failedCount > 0) {
-    Serial.println("=== SENSOR VERIFICATION FAILED ===");
-    Serial.print("Failed sensors: ");
-    Serial.println(failedSensors);
+  if (dhtOK) {
+    Serial.println("=== DHT11 SENSOR VERIFIED SUCCESSFULLY ===");
   } else {
-    Serial.println("=== ALL SENSORS VERIFIED SUCCESSFULLY ===");
+    Serial.println("=== DHT11 SENSOR NOT DETECTED - Continuing anyway ===");
   }
   
+  delay(2000);
   return true;
 }

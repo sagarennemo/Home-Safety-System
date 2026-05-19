@@ -5,8 +5,6 @@
 #include "display_manager.h"
 #include "alarm_system.h"
 
-bool systemOperational = false; 
-
 void setup() {
   Serial.begin(115200);
 
@@ -23,8 +21,6 @@ void setup() {
 
   verifySensors();
 
-  systemOperational = true;
-
   connectWiFi();
   setupMQTT();
 
@@ -32,11 +28,6 @@ void setup() {
 }
 
 void loop() {
-  if (!systemOperational){
-    delay(1000);
-    return;
-  }
-
   mqttClient.loop();
   mqttReconnect();
 
