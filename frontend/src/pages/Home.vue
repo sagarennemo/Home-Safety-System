@@ -28,7 +28,7 @@
       @alarm-triggered="isAlarmTriggered = $event"
       @mqtt-publish="handleMqttPublish"
       @sensor-toggled="({ id, enabled }) => (sensorStates[id] = enabled)"
-      @armed-changed="(val) => (dbSettings.is_armed = val)"
+      @armed-changed="(val) => (dbSettings.value.is_armed = val)"
     />
 
     <div class="sensors-row">
@@ -243,6 +243,7 @@ onMounted(async () => {
         client.subscribe('home/wio/sensors')
         client.subscribe('home/wio/state')
         client.subscribe('home/wio/sensorstate/+')
+        client.subscribe('home/vue/commands')
 
         client.publish(`home/vue/commands`, dbSettings.value.is_armed ? 'armed' : 'disarmed', {
           retain: true,
@@ -267,9 +268,14 @@ onMounted(async () => {
       })
       client.on('message', (topic, message) => {
         if (topic === 'home/wio/state') {
-          dbSettings.is_armed = message.toString() === 'armed'
+          dbSettings.value.is_armed = message.toString() === 'armed'
           return
         }
+        if (topic === 'home/vue/commands') {
+          console.log('Received command:', message.toString())
+          dbSettings.value.is_armed = message.toString() === 'armed'
+          return
+      }
         if (topic.startsWith('home/wio/sensorstate/')) {
           const sensorId = topic.split('/').pop()
           const sensor = settings.sensors.find((s) => s.id === sensorId)

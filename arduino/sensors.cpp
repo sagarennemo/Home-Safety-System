@@ -23,7 +23,11 @@ void handleButtonToggle() {
   if (lastButtonState == HIGH && currentButtonState == LOW) {
     systemArmed = !systemArmed;
     updateDisplay();
-    mqttClient.publish("home/wio/state", systemArmed ? "armed" : "disarmed");
+
+    String stateMsg = systemArmed ? "armed" : "disarmed";
+    
+  mqttClient.publish("home/wio/state", stateMsg);
+  mqttClient.publish("home/vue/commands", stateMsg);
   }
 
   lastButtonState = currentButtonState;
