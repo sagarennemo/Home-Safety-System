@@ -6,9 +6,12 @@ MQTTClient mqttClient(256);
 
 const char* TOPIC_CONFIG = "home/wio/config";
 
-const char* ssid = "Zaria";
-const char* password = "Angelica";
+//Add your HOTSPOT SSID and password HERE, 
+//ensure your HOTSPOT name does not contain dashes or apostrophes
+const char* ssid = "SSID";//change field 
+const char* password = "Password";//change field
 
+//Signal pin connection
 int speakerPin = D3;
 int loudnessPin = A0;
 int motionPin = D4;

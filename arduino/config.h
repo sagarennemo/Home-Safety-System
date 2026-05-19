@@ -1,6 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+//libraries
 #include "DHT.h"
 #include "TFT_eSPI.h"
 #include <rpcWiFi.h>
