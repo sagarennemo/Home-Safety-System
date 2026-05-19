@@ -6,8 +6,8 @@ MQTTClient mqttClient(256);
 
 const char* TOPIC_CONFIG = "home/wio/config";
 
-const char* ssid = "Milica";
-const char* password = "micka2004";
+const char* ssid = "Zaria";
+const char* password = "Angelica";
 
 int speakerPin = D3;
 int loudnessPin = A0;

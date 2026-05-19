@@ -21,7 +21,6 @@ void playTone(int pin, int frequency, int durationMs) {
 }
 
 void determineSystemState() {
-
   if (systemArmed) {
 
     if (

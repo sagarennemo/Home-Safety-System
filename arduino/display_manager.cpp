@@ -1,4 +1,5 @@
 #include "config.h"
+#include "display_manager.h"
 
 void setupDisplay() {
   tft.begin();
@@ -10,50 +11,80 @@ void setupDisplay() {
 
 void logError(const char* message) {
   Serial.println(message);
-
-  tft.fillRect(0, 0, 320, 30, TFT_RED);
-
+  tft.fillRect(0, 0, 320, 40, TFT_RED);
   tft.setCursor(5, 5);
+  tft.setTextSize(2);
   tft.setTextColor(TFT_WHITE, TFT_RED);
   tft.print(message);
-
+  tft.setTextSize(2);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
 }
 
 void updateDisplay() {
   tft.fillRect(20, 50, 280, 180, TFT_BLACK);
-
+  tft.setTextSize(2);
   tft.setCursor(20, 50);
   tft.print("Loudness: ");
   tft.print(loudnessEnabled ? String(loudness) : "Disabled");
-
   tft.setCursor(20, 80);
   tft.print("Motion: ");
   tft.print(motionEnabled ? String(motion) : "Disabled");
-
   tft.setCursor(20, 110);
   tft.print("Temp: ");
   tft.print(tempAndHumEnabled ? String(temperature) : "Disabled");
   tft.print(tempAndHumEnabled ? " C" : "");
-
   tft.setCursor(20, 140);
   tft.print("Humidity: ");
   tft.print(tempAndHumEnabled ? String(humidity) : "Disabled");
   tft.print(tempAndHumEnabled ? " %" : "");
-
   tft.setCursor(20, 170);
   tft.print("Flame: ");
   tft.print(flameEnabled ? String(flame) : "Disabled");
-
   tft.setCursor(20, 200);
-
-  tft.setTextColor(
-    systemArmed ? TFT_RED : TFT_GREEN,
-    TFT_BLACK
-  );
-
+  tft.setTextSize(2);
+  tft.setTextColor(systemArmed ? TFT_RED : TFT_GREEN, TFT_BLACK);
   tft.print("Armed: ");
   tft.print(systemArmed ? "YES" : "NO");
-
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
+}
+
+void displayVerificationStart() {
+  tft.fillRect(0, 30, 320, 200, TFT_BLACK);
+  tft.setCursor(10, 40);
+  tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+  tft.setTextSize(2);
+  tft.println("Verifying DHT11 Sensor...");
+  delay(50);
+}
+
+void displaySensorResult(const char* sensorName, bool passed, bool isCritical) {
+  static int lineNum = 70;
+  tft.setCursor(10, lineNum);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.print(sensorName);
+  tft.print(": ");
+  tft.setTextSize(2);
+  if (passed) {
+    tft.setTextColor(TFT_GREEN, TFT_BLACK);
+    tft.println("OK");
+  } else {
+    tft.setTextColor(TFT_RED, TFT_BLACK);
+    tft.println("FAILED");
+  }
+  lineNum += 30;
+  delay(20);
+}
+
+void displayVerificationSummary(int failedCount, const char* failedSensors) {
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setCursor(10, 200);
+  if (failedCount > 0) {
+    tft.setTextColor(TFT_RED, TFT_BLACK);
+    tft.print("FAILED: ");
+    tft.println(failedSensors);
+  } else {
+    tft.setTextColor(TFT_GREEN, TFT_BLACK);
+    tft.println("DHT11 SENSOR OK!");
+  }
+  delay(100);
 }
