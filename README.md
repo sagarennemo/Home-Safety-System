@@ -189,7 +189,8 @@ For continued development these two components will be sufficient for any new co
 
 [![pipeline status](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/badges/main/pipeline.svg)](https://git.chalmers.se/courses/dit113/2026/group7/system-development-group-7/-/pipelines)
 
-## Screenshots/Link to the Demo
+## Link to the Demo
+https://youtu.be/kTm6EVDPwNc
 
 ## Contributions
 
